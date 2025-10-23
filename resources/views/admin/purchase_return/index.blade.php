@@ -1,0 +1,208 @@
+@extends('layouts.admin')
+@section('styles')
+    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
+@endsection
+@section('content')
+<div style="margin-bottom: 10px;" class="row">
+        <div class="col-lg-12">
+            <a class="btn btn-success" href="{{ route('admin.purchase_return.create') }}">
+                Add Purchase Return
+            </a>
+        </div>
+</div>
+<div class="card">
+    <div class="card-body">
+        <table class=" table table-bordered table-striped table-hover ajaxTable datatable datatable-Purchase-return">
+            <thead>
+                <tr>
+                    <th>Return ID</th>
+                    <th>Date</th>
+                    <th>Purchase Id</th>
+                    <th>Total Return Amount</th>
+                    <th>Status</th>
+                    <th>Created By</th>
+                    <th>Approved By</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+        </table>
+    </div>
+</div>
+
+
+@endsection
+@section('scripts')
+@parent
+<script src="{{asset('/js/app.js')}}"></script>
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
+<script type="text/javascript" src="//cdn.jsdelivr.net/bootstrap.daterangepicker/2/daterangepicker.js"></script>
+<script>
+
+
+
+$(function() {
+        $('.datatable-Purchase-return thead th').each(function () {
+            var title = $(this).text();
+            if(title == 'Return ID'){
+                $(this).html(' <input type="text" class="form-control" name="id" id="id" placeholder="Return ID"/>');
+            }
+            if(title == 'Date'){
+                //new code for range
+                $(this).html(
+                        ' <input type="text" class="form-control daterange" name="daterange" placeholder="Date" />'
+                    );
+
+                    $('.daterange').daterangepicker({
+
+                            timePicker: true,
+                            timePickerIncrement: 1,
+                            locale: {
+                                format: 'YYYY-MM-DD h:mm',
+                                cancelLabel: 'Clear'
+                            }
+
+                        },
+                        function(start, end, label) {
+                            table.columns().every(function() {
+                                var table = this;
+                                $('input', this.header()).on('change',
+                                    function() {
+                                        if (table.search() !== this.value) {
+                                            table.search(this.value).draw();
+                                        }
+                                    });
+                            });
+                        });
+                //new code for range
+
+            }
+            if(title == 'Purchase Id'){
+                $(this).html(' <input type="text" class="form-control" name="purchase_id" id="purchase_id" placeholder="Purchase ID"/>');//executive_id = purchase_id
+            }
+            if(title == 'Status'){
+                $(this).html(`
+                        <select id="status" name="status" class="form-control">
+                            <option value="">-- All Status --</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Approved">Approved</option>
+                        </select>
+                    `);
+            }
+            if(title == 'Created By'){
+                $(this).html(` <select id="created_person" name="created_person" class="form-control"></select>`);
+            }
+            if(title == 'Approved By'){
+                $(this).html(` <select id="granted_person" name="granted_person" class="form-control"></select>`);
+            }
+
+        });
+            $('#created_person').select2({
+            placeholder: "Select person",
+            allowClear: true,
+            ajax: {
+                url: "{{ url('ajax/employee') }}",
+                type: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                processResults: function (data) {
+                    return {
+                        results: data // must be an array of { id, text }
+                    };
+                }
+            }
+        });
+        $('#granted_person').select2({
+        placeholder: "Select person",
+        allowClear: true,
+        ajax: {
+            url: "{{ url('ajax/employee') }}",
+            type: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            processResults: function (data) {
+                return {
+                    results: data // must be an array of { id, text }
+                };
+            }
+        }
+    });
+        let dtOverrideGlobals = {
+            // buttons: [],
+            processing: true,
+            serverSide: true,
+            retrieve: true,
+            columnDefs: [{
+                orderable: false,
+                className: '',
+                targets: 0
+            }],
+            select:[],
+            aaSorting: [],
+            ajax: "{{ route('admin.purchase_return.index') }}",
+            columns: [
+                { data: 'id', name: 'id' },
+                { data: 'date', name: 'date' },
+                { data: 'purchase_id', name: 'purchase_id'},
+                { data: 'total_return_value', name: 'total_return_value', searchable:false},
+                { 
+                    data: 'status', 
+                    name: 'status', 
+                    searchable:true,
+                    render: function (data, type, row) {
+                        if (data === 'Pending') {
+                            return '<span style="color: red; font-weight: bold;">' + data + '</span>';
+                        }
+                        else return '<span style="color: green; font-weight: bold;">' + data + '</span>';
+                    }
+                },
+                { data: 'created_person', name: 'created_person', searchable:true},
+                {
+                    data: 'granted_person', 
+                    name: 'granted_person', 
+                    searchable:true,
+                    render: function (data, type, row) {
+                        if (data === 'N/G') {
+                            return '<span style="color: red; font-weight: bold;">' + data + '</span>';
+                        }
+                        return data;
+                    }
+                },
+                {data: 'actions', name: 'actions', orderable: false, searchable: false}
+            ],
+            ordering:false,
+            pageLength: 500,
+        };
+        let table = $('.datatable-Purchase-return').DataTable(dtOverrideGlobals);
+    
+
+
+    $('.button-menu-mobile').on('click', function(e) {
+        $($.fn.dataTable.tables(true)).DataTable()
+            .columns.adjust();
+    });
+        table.columns().every(function () {
+            var table = this;
+            $('input', this.header()).on('keyup change', function () {
+                if (table.search() !== this.value) {
+                    table.search(this.value).draw();
+                }
+            });
+            $('select', this.header()).on('change', function () {
+                if (table.search() !== this.value) {
+                    // console.log(this.value);
+                    table.search(this.value).draw();
+                }
+            });
+        });
+    $('.daterange').on('cancel.daterangepicker', function(ev, picker) {
+        $('.daterange').val('');
+            table.columns().search('').columns('.daterange').search('').draw();
+    });
+    });
+
+</script>
+
+@endsection
+

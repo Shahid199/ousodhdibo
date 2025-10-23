@@ -1,0 +1,58 @@
+[23-Oct-2025 05:48:54 UTC] PHP Warning:  require(/home/sashealt/public_html/public/../vendor/autoload.php): Failed to open stream: No such file or directory in /home/sashealt/public_html/public/index.php on line 34
+[23-Oct-2025 05:48:54 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/sashealt/public_html/public/../vendor/autoload.php' (include_path='.:/opt/cpanel/ea-php81/root/usr/share/pear') in /home/sashealt/public_html/public/index.php:34
+Stack trace:
+#0 /home/sashealt/public_html/server.php(21): require_once()
+#1 {main}
+  thrown in /home/sashealt/public_html/public/index.php on line 34
+[23-Oct-2025 05:49:26 UTC] PHP Warning:  require(/home/sashealt/public_html/public/../vendor/autoload.php): Failed to open stream: No such file or directory in /home/sashealt/public_html/public/index.php on line 34
+[23-Oct-2025 05:49:26 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/sashealt/public_html/public/../vendor/autoload.php' (include_path='.:/opt/cpanel/ea-php81/root/usr/share/pear') in /home/sashealt/public_html/public/index.php:34
+Stack trace:
+#0 /home/sashealt/public_html/server.php(21): require_once()
+#1 {main}
+  thrown in /home/sashealt/public_html/public/index.php on line 34
+[23-Oct-2025 05:50:10 UTC] PHP Warning:  require(/home/sashealt/public_html/public/../vendor/autoload.php): Failed to open stream: No such file or directory in /home/sashealt/public_html/public/index.php on line 34
+[23-Oct-2025 05:50:10 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/sashealt/public_html/public/../vendor/autoload.php' (include_path='.:/opt/cpanel/ea-php81/root/usr/share/pear') in /home/sashealt/public_html/public/index.php:34
+Stack trace:
+#0 /home/sashealt/public_html/server.php(21): require_once()
+#1 {main}
+  thrown in /home/sashealt/public_html/public/index.php on line 34
+[23-Oct-2025 06:23:29 UTC] PHP Warning:  require(/home/sashealt/public_html/vendor/autoload.php): Failed to open stream: No such file or directory in /home/sashealt/public_html/artisan on line 18
+[23-Oct-2025 06:23:29 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/sashealt/public_html/vendor/autoload.php' (include_path='.:/opt/cpanel/ea-php81/root/usr/share/pear') in /home/sashealt/public_html/artisan:18
+Stack trace:
+#0 {main}
+  thrown in /home/sashealt/public_html/artisan on line 18
+[23-Oct-2025 06:23:29 UTC] PHP Warning:  require(/home/sashealt/public_html/vendor/autoload.php): Failed to open stream: No such file or directory in /home/sashealt/public_html/artisan on line 18
+[23-Oct-2025 06:23:29 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/sashealt/public_html/vendor/autoload.php' (include_path='.:/opt/cpanel/ea-php81/root/usr/share/pear') in /home/sashealt/public_html/artisan:18
+Stack trace:
+#0 {main}
+  thrown in /home/sashealt/public_html/artisan on line 18
+[23-Oct-2025 06:23:29 UTC] PHP Warning:  require(/home/sashealt/public_html/vendor/autoload.php): Failed to open stream: No such file or directory in /home/sashealt/public_html/artisan on line 18
+[23-Oct-2025 06:23:29 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/sashealt/public_html/vendor/autoload.php' (include_path='.:/opt/cpanel/ea-php81/root/usr/share/pear') in /home/sashealt/public_html/artisan:18
+Stack trace:
+#0 {main}
+  thrown in /home/sashealt/public_html/artisan on line 18
+[23-Oct-2025 06:23:29 UTC] PHP Warning:  require(/home/sashealt/public_html/vendor/autoload.php): Failed to open stream: No such file or directory in /home/sashealt/public_html/artisan on line 18
+[23-Oct-2025 06:23:29 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/sashealt/public_html/vendor/autoload.php' (include_path='.:/opt/cpanel/ea-php81/root/usr/share/pear') in /home/sashealt/public_html/artisan:18
+Stack trace:
+#0 {main}
+  thrown in /home/sashealt/public_html/artisan on line 18
+[23-Oct-2025 06:23:34 UTC] PHP Warning:  require(/home/sashealt/public_html/vendor/autoload.php): Failed to open stream: No such file or directory in /home/sashealt/public_html/artisan on line 18
+[23-Oct-2025 06:23:34 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/sashealt/public_html/vendor/autoload.php' (include_path='.:/opt/cpanel/ea-php81/root/usr/share/pear') in /home/sashealt/public_html/artisan:18
+Stack trace:
+#0 {main}
+  thrown in /home/sashealt/public_html/artisan on line 18
+[23-Oct-2025 06:23:37 UTC] PHP Warning:  require(/home/sashealt/public_html/vendor/autoload.php): Failed to open stream: No such file or directory in /home/sashealt/public_html/artisan on line 18
+[23-Oct-2025 06:23:37 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/sashealt/public_html/vendor/autoload.php' (include_path='.:/opt/cpanel/ea-php81/root/usr/share/pear') in /home/sashealt/public_html/artisan:18
+Stack trace:
+#0 {main}
+  thrown in /home/sashealt/public_html/artisan on line 18
+[23-Oct-2025 06:23:40 UTC] PHP Warning:  require(/home/sashealt/public_html/vendor/autoload.php): Failed to open stream: No such file or directory in /home/sashealt/public_html/artisan on line 18
+[23-Oct-2025 06:23:40 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/sashealt/public_html/vendor/autoload.php' (include_path='.:/opt/cpanel/ea-php81/root/usr/share/pear') in /home/sashealt/public_html/artisan:18
+Stack trace:
+#0 {main}
+  thrown in /home/sashealt/public_html/artisan on line 18
+[23-Oct-2025 06:23:44 UTC] PHP Warning:  require(/home/sashealt/public_html/vendor/autoload.php): Failed to open stream: No such file or directory in /home/sashealt/public_html/artisan on line 18
+[23-Oct-2025 06:23:44 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/sashealt/public_html/vendor/autoload.php' (include_path='.:/opt/cpanel/ea-php81/root/usr/share/pear') in /home/sashealt/public_html/artisan:18
+Stack trace:
+#0 {main}
+  thrown in /home/sashealt/public_html/artisan on line 18
