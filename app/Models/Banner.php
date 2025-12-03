@@ -29,6 +29,8 @@ class Banner extends Model implements HasMedia
     protected $fillable = [
         'name',
         'status',
+        'has_button',
+        'product_id',
         'created_at',
         'updated_at',
         'deleted_at',
@@ -48,6 +50,10 @@ class Banner extends Model implements HasMedia
         }
 
         return parent::getArrayableAppends();
+    }
+    public function product()
+    {
+        return $this->belongsTo(Product::class, 'product_id');
     }
 
     public function registerMediaConversions(Media $media = null): void

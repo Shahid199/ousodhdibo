@@ -40,9 +40,9 @@ class RequisitionController extends Controller
             $table->editColumn('id', function ($row) {
                 return $row->id ? $row->id : '';
             });
-            $table->editColumn('selling_price', function ($row) {
-                return $row->selling_price ? $row->selling_price : '';
-            });
+            // $table->editColumn('selling_price', function ($row) {
+            //     return $row->selling_price ? $row->selling_price : '';
+            // });
             $table->addColumn('action', function ($row) {
                 // $exportBtn = '<form method="POST" action="' . route("admin.requisition.exportCsv") . '">' . csrf_field() . '<input type="hidden" name="requisition_id" value="' . $row->id . '"/><button type="submit" class="btn btn-sm btn-dark btn-flat" data-id=' . $row->id . '>Export</button></form>';
                 // $exportBtnNew = '<form method="POST" action="' . route("admin.requisition.exportCsvNew") . '">' . csrf_field() . '<input type="hidden" name="requisition_id" value="' . $row->id . '"/><button type="submit" class="btn btn-sm btn-warning btn-flat" data-id=' . $row->id . '>Export New</button></form>';
@@ -61,25 +61,62 @@ class RequisitionController extends Controller
                 <button type="submit" class="btn btn-sm btn-warning btn-flat" data-id="' . $row->id . '">Export New</button></form>';
             
             $purchaseExecutiveBtn = '<a class="btn btn-sm btn-info" href="' . route('admin.requisition.purchase_executive', $row->id) . '">Purchase Executive</a>';
+            // return '
+            // <div class="d-flex flex-column align-items-start">
+            //     <div class="btn-group btn-group-sm mb-2" role="group">
+            //         <a class="btn btn-sm btn-primary" href="' . route('admin.requisition.print_new', $row->id) . '">
+            //             <i class="fas fa-print"></i> Print
+            //         </a>
+            //         <a class="btn btn-sm btn-info text-white" href="' . route('admin.requisition.printnew0', $row->id) . '">
+            //             <i class="fas fa-file-invoice"></i> Print 0
+            //         </a>
+            //     </div>
+            
+            //     <div class="btn-group btn-group-sm" role="group">
+            //         ' . $purchaseExecutiveBtn . '
+            //     </div>
+            // </div>
+            // ';
             
             return '
-            <div class="btn-group btn-group-sm">
-                <a class="btn btn-sm btn-primary" href="' . route('admin.requisition.show', $row->id) . '">View</a>
-                ' . $exportBtn . '
-            </div>
-            <div class="btn-group btn-group-sm">
-                <a class="btn btn-sm btn-success" href="' . route('admin.requisition.print', $row->id) . '">Print</a>
-                <a class="btn btn-sm btn-danger" href="' . route('admin.requisition.print0', $row->id) . '">Print 0</a>
-            </div>
-            <div class="btn-group btn-group-sm">
-                ' . $exportBtnNew . '
-                <a class="btn btn-sm btn-success" href="' . route('admin.requisition.print_new', $row->id) . '">Print New</a>
-                <a class="btn btn-sm btn-success" href="' . route('admin.requisition.printnew0', $row->id) . '">Print New 0</a>
-            </div>
-            <div class="btn-group btn-group-sm">
-                ' . $purchaseExecutiveBtn . '
-            </div>';
+                <div class="d-flex flex-wrap gap-2">
+                
+                    <a class="btn btn-outline-primary btn-sm px-3 py-2" 
+                       href="' . route('admin.requisition.print_new', $row->id) . '">
+                        <i class="fas fa-print me-1"></i> Print
+                    </a>
+                
+                    <a class="btn btn-outline-info btn-sm px-3 py-2 text-black" 
+                       href="' . route('admin.requisition.printnew0', $row->id) . '">
+                        <i class="fas fa-file-invoice me-1"></i> Print 0
+                    </a>
+                
+                    ' . $purchaseExecutiveBtn . '
+                
+                </div>
+                ';
             });
+            // return '
+
+            // <div class="btn-group btn-group-sm">
+                
+            //     <a class="btn btn-sm btn-success" href="' . route('admin.requisition.print_new', $row->id) . '">Print</a>
+            //     <a class="btn btn-sm btn-success" href="' . route('admin.requisition.printnew0', $row->id) . '">Print 0</a>
+            // </div>
+            // <div class="btn-group btn-group-sm">
+            //     ' . $purchaseExecutiveBtn . '
+            // </div>';
+            // <div class="btn-group btn-group-sm">
+            //     <a class="btn btn-sm btn-success" href="' . route('admin.requisition.print', $row->id) . '">Print</a>
+            //     <a class="btn btn-sm btn-danger" href="' . route('admin.requisition.print0', $row->id) . '">Print 0</a>
+            // </div>
+            
+            // <div class="btn-group btn-group-sm">
+            //     <a class="btn btn-sm btn-primary" href="' . route('admin.requisition.show', $row->id) . '">View</a>
+            //     ' . $exportBtn . '
+            // </div>
+            
+            // ' . $exportBtnNew . '
             return $table->make(true);
         }
 
@@ -135,40 +172,31 @@ class RequisitionController extends Controller
 
     public function generateRequisition(Request $request)
     {
-
         $preOrder = SiteSetting::select(['id', 'activation_time', 'deactivation_time', 'setting_value', 'is_active', 'value1', 'value2'])->find(SiteSetting::PREORDER);
-
         $preOrderOn = false;
-
         if (!is_null($preOrder)) {
             $preOrderOn = isPreOrderOn($preOrder);
         }
-
         try {
-
             $from = $request->from . ' 07:01:00';
             $to = $request->to . " 07:00:59";
             if ($preOrderOn  && !$preOrder->value2) {
-                $orders = Order::select('id')->whereNotNUll('order_placed_at')->whereBetween('order_placed_at', [$from, $to])->where('status', 'Accepted')->pluck('id');
+                // $orders = Order::select('id')->whereNotNUll('order_placed_at')->whereBetween('order_placed_at', [$from, $to])->where('status', 'Accepted')->pluck('id');
+                $orders = Order::select('id')
+                ->where('status', 'Accepted')
+                ->where(function ($query) use ($from, $to) {
+                    $query->whereBetween('order_placed_at', [$from, $to])
+                          ->orWhereBetween('created_at', [$from, $to]);
+                })
+                ->pluck('id');
             } else {
                 $orders = Order::select('id')->whereBetween('created_at', [$from, $to])->where('status', 'Accepted')->pluck('id');
             }
-
-            /**
-             * disable it after 5-mar-2024 and enable above code
-             */
-            // $form = date('Y-m-d') . ' 07:01:00';
-            // if (date('D') == 'Sat') {
-            //     $to = date('Y-m-d', strtotime('-2 day', strtotime(date('Y-m-d')))) . ' 07:00:59';
-            // } else {
-            //     $to = date('Y-m-d', strtotime('-1 day', strtotime(date('Y-m-d')))) . ' 07:00:59';
-            // }
-            // $orders = Order::select('id')->whereBetween('created_at', [$to, $form])->where('status', 'Accepted')->pluck('id');
+            // dd($orders);
             $requisition = new Requisition();
             $requisition->date = date('Y-m-d');
             $requisition->order_ids = json_encode($orders);
             $requisition->save();
-
             $saved = $this->saveDatabase($requisition->id);
             if ($requisition) {
                 return redirect()->back()->with("success", "Requisition Generated Successfully");
@@ -178,18 +206,6 @@ class RequisitionController extends Controller
             \Log::debug($th);
             return redirect()->back()->withErrors($th->getMessage());
         }
-
-        // if ($requisition) {
-        //     return response([
-        //         'status' => "success",
-        //         'message' => "Requisition Has Been created"
-        //     ], 200);
-        // } else {
-        //     return response([
-        //         'status' => "failed",
-        //         'message' => "Something goes wrong"
-        //     ], 200);
-        // }
     }
 
     /**
@@ -380,37 +396,19 @@ class RequisitionController extends Controller
     }
     public function printNew($id)
     {
-        // dd($id);
         $requisition = Requisition::where('id', $id)->first();
         if (!$requisition) {
             return back();
         }
-        // $orderProducts = OrderProduct::with(['product', 'product.manufacturing_company', 'product_real_stock', 'product.product_forms'])
-        //     ->groupBy('product_id')
-        //     ->selectRaw('*, sum(quantity) as quantity')
-        //     ->whereIn('order_id', json_decode($requisition->order_ids))
-        //     ->get();
-
-        // $orders = $orderProducts->map(function ($product) {
-        //     $temp = $product;
-        //     $temp['commercial_name'] =  $product->product->commercial_name;
-        //     $temp['manufacturing_company'] =  $product->product->manufacturing_company->name;
-        //     $temp['stock'] =  $product->product_real_stock;
-        //     return $temp;
-        // });
         $orderProducts = DB::table('save_requisitions')
-                ->selectRaw('ROW_NUMBER() OVER (PARTITION BY company_name ORDER BY product_name) AS serial_number,
+                ->selectRaw('ROW_NUMBER() OVER (PARTITION BY company_name ORDER BY product_name) AS serial_number,product_id,
                             CONCAT(product_forms, " ",product_name) AS commercial_name,
-                            company_name as manufacturing_company,
+                            company_name as manufacturing_company,preorder_quantity,
                             order_stock,stock_quantity as stock,requisition,purchase_price,sale_price')
                 ->where('requisitions_id', $id)
                 ->where('requisition','>',0)
                 ->get();
-        
         $test = collect($orderProducts)->groupBy('manufacturing_company');
-        //echo($test);
-        //  dd($test);
-
         return view('admin.requisition.print', compact('test'));
     }
     public function print00($id)
@@ -466,94 +464,150 @@ class RequisitionController extends Controller
         if (!$requisition) {
             return back();
         }
-        // $orderProducts = OrderProduct::with(['product', 'product.manufacturing_company', 'product_real_stock'])
-        //     ->groupBy('product_id')
-        //     ->selectRaw('*, sum(quantity) as quantity')
-        //     ->whereIn('order_id', json_decode($requisition->order_ids))
-        //     ->get();
-        //     //echo($orderProducts);
-        // $orders = $orderProducts->map(function ($product) {
-        //     $temp = $product;
-        //     $temp['commercial_name'] =  $product->product->commercial_name;
-        //     $temp['manufacturing_company'] =  $product->product->manufacturing_company->name;
-        //     $temp['stock'] =  $product->product->real_stock;
-        //     return $temp;
-        // });
-
-        // $test = collect($orders)->groupBy('manufacturing_company');
-        
         $orderProducts = DB::table('save_requisitions')
         ->selectRaw('ROW_NUMBER() OVER (PARTITION BY company_name ORDER BY product_name) AS serial_number,
                     CONCAT(product_forms, " ",product_name) AS commercial_name,
-                    company_name as manufacturing_company,
+                    product_id,
+                    company_name as manufacturing_company,preorder_quantity,
                     order_stock,stock_quantity as stock,requisition,purchase_price,sale_price')
         ->where('requisitions_id', $id)
         ->where('requisition','=',0)
         ->get();
-        
         $test = collect($orderProducts)->groupBy('manufacturing_company');
-
         return view('admin.requisition.printnew0', compact('test'));
     }
-    public function saveDatabase($id)
+    // public function saveDatabase($id)
+    // {
+
+    //     $requisition = Requisition::where('id', $id)->first();
+    //     if (!$requisition) {
+    //         return back();
+    //     }
+    //     $orderProducts = OrderProduct::with('product')->groupBy('product_id')
+    //         ->selectRaw('*, sum(quantity) as quantity')
+    //         ->whereIn('order_id', json_decode($requisition->order_ids))
+    //         ->get();
+
+    //     $orders = $orderProducts->map(function ($product) {
+    //         $product['product_id'] = $product->product->id;
+    //         $product['commercial_name'] =  $product->product->commercial_name;
+    //         $product['product_forms'] =  $product->product->product_forms->name;
+    //         $temp = $product;
+    //         $temp['manufacturing_company_id'] =  $product->product->manufacturing_company->id;
+    //         $temp['manufacturing_company'] =  $product->product->manufacturing_company->name;
+    //         //$temp['stock'] =  $product->product->stock;
+    //         $temp['purchase_executive_id'] = $product->product->manufacturing_company->purchase_executive_id ?? 0;
+    //         $temp['stock'] =  $product->product->real_stock;
+    //         return $temp;
+    //     });
+
+    //     $test = collect($orders)->groupBy('manufacturing_company');
+
+    //     foreach ($test as $key => $items) {
+
+    //         $items = collect($items)->sortBy('commercial_name');
+
+    //         $quantity = 0;
+    //         $stock = 0;
+    //         $req = 0;
+    //         $pvp = 0;
+    //         $sale = 0;
+
+    //         foreach ($items as $item) {
+
+    //             $saved = new SaveRequisition();
+    //             $saved->requisitions_id = $id;
+    //             $saved->company_name = $key;
+    //             $saved->purchase_executive_id = $item->purchase_executive_id ?? 0;
+    //             $saved->product_id = $item->product->id;
+    //             $saved->product_name = $item->commercial_name;
+    //             $saved->product_forms = $item->product_forms;
+    //             $saved->order_stock = $item->quantity;
+    //             $saved->stock_quantity = $item->stock->quantity;
+    //             $saved->requisition = $item->stock->quantity > $item->quantity ? 0 : $item->quantity - $item->stock->quantity;
+    //             $saved->purchase_price = $item->stock->last_purchase_price ? $item->stock->last_purchase_price->purchase_price : 0;
+    //             $saved->sale_price = $item->product->sale_price;
+    //             $saved->new_purchase_price = '';
+    //             $saved->save();
+    //         }
+    //     }
+    //     return response([
+    //         'status' => "success",
+    //         'message' => "Requisition Saved Successfully"
+    //     ], 200);
+    // }
+    
+    private function saveDatabase($id)
     {
-
         $requisition = Requisition::where('id', $id)->first();
-        if (!$requisition) {
-            return back();
-        }
-        $orderProducts = OrderProduct::with('product')->groupBy('product_id')
-            ->selectRaw('*, sum(quantity) as quantity')
+        if ($requisition) {
+            $orderProducts = OrderProduct::with([
+                'product',
+                'product.product_forms',
+                'product.manufacturing_company'
+            ])
+            ->selectRaw('
+                *,
+                product_id,
+                SUM(CASE WHEN in_pre_order = 1 THEN quantity ELSE 0 END) AS preorder_quantity,
+                SUM(CASE WHEN in_pre_order = 0 THEN quantity ELSE 0 END) AS normal_quantity,
+                MAX(id) as id  -- dummy column for model hydration
+            ')
             ->whereIn('order_id', json_decode($requisition->order_ids))
+            ->groupBy('product_id')
             ->get();
-
-        $orders = $orderProducts->map(function ($product) {
-            $product['product_id'] = $product->product->id;
-            $product['commercial_name'] =  $product->product->commercial_name;
-            $product['product_forms'] =  $product->product->product_forms->name;
-            $temp = $product;
-            $temp['manufacturing_company_id'] =  $product->product->manufacturing_company->id;
-            $temp['manufacturing_company'] =  $product->product->manufacturing_company->name;
-            //$temp['stock'] =  $product->product->stock;
-            $temp['purchase_executive_id'] = $product->product->manufacturing_company->purchase_executive_id ?? 0;
-            $temp['stock'] =  $product->product->real_stock;
-            return $temp;
-        });
-
-        $test = collect($orders)->groupBy('manufacturing_company');
-
-        foreach ($test as $key => $items) {
-
-            $items = collect($items)->sortBy('commercial_name');
-
-            $quantity = 0;
-            $stock = 0;
-            $req = 0;
-            $pvp = 0;
-            $sale = 0;
-
-            foreach ($items as $item) {
-
-                $saved = new SaveRequisition();
-                $saved->requisitions_id = $id;
-                $saved->company_name = $key;
-                $saved->purchase_executive_id = $item->purchase_executive_id ?? 0;
-                $saved->product_id = $item->product->id;
-                $saved->product_name = $item->commercial_name;
-                $saved->product_forms = $item->product_forms;
-                $saved->order_stock = $item->quantity;
-                $saved->stock_quantity = $item->stock->quantity;
-                $saved->requisition = $item->stock->quantity > $item->quantity ? 0 : $item->quantity - $item->stock->quantity;
-                $saved->purchase_price = $item->stock->last_purchase_price ? $item->stock->last_purchase_price->purchase_price : 0;
-                $saved->sale_price = $item->product->sale_price;
-                $saved->new_purchase_price = '';
-                $saved->save();
+            $orders = $orderProducts->map(function ($product) {
+                $product['product_id'] = $product->product->id;
+                $product['commercial_name'] =  $product->product->commercial_name;
+                $product['product_forms'] =  $product->product->product_forms->name;
+                $temp = $product;
+                $temp['manufacturing_company_id'] =  $product->product->manufacturing_company->id;
+                $temp['manufacturing_company'] =  $product->product->manufacturing_company->name;
+                $temp['purchase_executive'] = $product->product->manufacturing_company->purchase_executive_id;
+                $temp['stock'] =  $product->product->real_stock;
+                return $temp;
+            });
+            $test = collect($orders)->groupBy('manufacturing_company');
+            try{
+                DB::beginTransaction();
+                foreach ($test as $key => $items) {
+                    $items = collect($items)->sortBy('commercial_name');
+                    $quantity = 0;
+                    $stock = 0;
+                    $req = 0;
+                    $pvp = 0;
+                    $sale = 0;
+                    foreach ($items as $item) {
+                        $saved = new SaveRequisition();
+                        $saved->requisitions_id = $id;
+                        $saved->company_name = $key;
+                        $saved->purchase_executive = $item->purchase_executive;
+                        $saved->product_id = $item->product->id;
+                        $saved->product_forms = $item->product_forms;
+                        $saved->product_name = $item->commercial_name;
+                        $saved->order_stock = $item->normal_quantity;
+                        $saved->preorder_quantity = $item->preorder_quantity ?? 0;
+                        $saved->stock_quantity = $item->stock->quantity;
+                        if($saved->preorder_quantity > 0 ){
+                            // $saved->requisition = $item->stock->quantity > ($item->normal_quantity + $item->preorder_quantity) ? 0 : ($item->normal_quantity + $item->preorder_quantity) - $item->stock->quantity;
+                            $saved->requisition = $saved->preorder_quantity;
+                            
+                        }else{
+                            $saved->requisition = $item->stock->quantity > $item->normal_quantity ? 0 : $item->normal_quantity - $item->stock->quantity;
+                        }
+                        $saved->purchase_price = $item->stock->last_purchase_price ? $item->stock->last_purchase_price->purchase_price : 0;
+                        $saved->sale_price = $item->product->sale_price;
+                        $saved->new_purchase_price = '';
+                        $saved->save();
+                    }
+                }
+                DB::commit();
+            } catch (\Throwable $th) {
+                DB::rollBack();
+                \Log::debug($th);
+                $this->error("Error generating requisition(req product): " . $th->getMessage());
             }
         }
-        return response([
-            'status' => "success",
-            'message' => "Requisition Saved Successfully"
-        ], 200);
     }
     
     public function purchaseExecutive($id){
@@ -600,6 +654,13 @@ class RequisitionController extends Controller
                     ->where('requisitions_id', $requisition_id)
                     ->where('requisition','=',0)
                     ->get();
+        $f = 0;
+        if(count($data) == 0) {
+            $f = 1;
+            // dd($f);
+            return view('admin.requisition.print0_exe',compact('f'));
+        }
+        // dd($data);
         $date = $data[0]->created_at->format('Y-m-d');
         $oq = $data->sum('order_stock');
         // Sum of requisition
@@ -610,7 +671,7 @@ class RequisitionController extends Controller
             return $item->order_stock * $item->purchase_price;
         });
     
-        return view('admin.requisition.print0_exe', compact('data','name','totalRequisition','totalAmount','date','oq'));
+        return view('admin.requisition.print0_exe', compact('data','name','totalRequisition','totalAmount','date','oq','f'));
     }
     
     public function printdown($user_id, $requisition_id)
@@ -623,6 +684,7 @@ class RequisitionController extends Controller
                     ->get();
         $date = $data[0]->created_at->format('Y-m-d');
         $oq = $data->sum('order_stock');
+        $pq = $data->sum('preorder_quantity');
         $totalRequisition = $data->sum('requisition');
         $totalAmount = $data->sum(function($item) {
             return $item->requisition * $item->purchase_price;
@@ -630,13 +692,14 @@ class RequisitionController extends Controller
         
         $filename = $name . date('Y-m-d') . '.csv';
         $i = 0;
-        $callback = function () use ($data, $oq, $totalRequisition, $totalAmount, $i) {
+        $callback = function () use ($data, $oq, $totalRequisition, $totalAmount, $i,$pq) {
             $columns = [
                 "SL.",
                 "Product Id",
                 "Product Name",
                 "Company Name",
                 "Order Quantity",
+                "Preorder Quantity",
                 "Stock Quantity",
                 "Requisition",
                 "Previous Purchase Price",
@@ -653,6 +716,7 @@ class RequisitionController extends Controller
                         $d->product_forms." ".$d->product_name,
                         $d->company_name,
                         $d->order_stock,
+                        $d->preorder_quantity,
                         $d->stock_quantity,
                         $d->requisition,
                         $d->purchase_price,
@@ -665,7 +729,7 @@ class RequisitionController extends Controller
 
             fputcsv($file, [
                 "", "","", "Totals",
-                $oq,"",$totalRequisition,"",$totalAmount,"",""
+                $oq,$pq,"",$totalRequisition,"",$totalAmount,"",""
             ]);
             fclose($file);
         };

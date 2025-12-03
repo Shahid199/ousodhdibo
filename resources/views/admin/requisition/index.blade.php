@@ -114,11 +114,24 @@
                     {
                         data: 'order_ids',
                         title: 'Orders ID',
+                        render: function(data) {
+                            try {
+                                let ids = JSON.parse(data);
+                                if (Array.isArray(ids) && ids.length > 0) {
+                                    let first = ids[0];
+                                    let last = ids[ids.length - 1];
+                                    return first + ' - ' + last;
+                                }
+                            } catch (e) {
+                                return data;
+                            }
+                            return data;
+                        }
                     },
                     {
                         data: 'action',
                         title: 'Action',
-                        width: '15%'
+                        width: '25%'
                     },
                 ],
                 orderCellsTop: true,

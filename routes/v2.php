@@ -10,13 +10,30 @@ Route::post('/v2/login', [ApiAuthController::class,'login']);
 Route::post('/v2/forgot-request',[ApiAuthController::class,'forgetPassword']);
 Route::post('/v2/registration', [ApiAuthController::class,'register']);
 Route::put('/v2/forget-password',[ApiAuthController::class,'forgetPassword']);
-Route::get("/v2/version", function(){
-    return response()->json(["message"=>"2.0.4"]);
+Route::put('/v2/resetdevice',[ApiAuthController::class,'requestForMac']);
+// Route::get("/v2/version", function(){
+//     return response()->json(["message"=>"1.0.0"]);
+// });
+Route::get('/v2/version', function () {
+    return response()->json([
+        'message' => 'Need to be updated.',
+        'update_type' => 'major', // or 'optional', 'critical', etc.
+        'ios_version' => 1,      // integer version code for iOS
+        'android_version' => 1,  // integer version code for Android
+        'android_store' => 0,
+        'url' => "https://sashealth.ltd/beta_1.0.1_2.apk"
+    ]);
 });
+Route::get("/v2/mobile", function(){
+    return response()->json(["message"=>"01717203980"]);
+});
+Route::get('/v2/zones/{zone_id}/areas',[ApiController::class,'get_area']);
+Route::get('/v2/zones',[ApiController::class,'get_zone']);
 //HomePage
 Route::group(['prefix' => 'v2', 'as' => 'api.', 'namespace' => 'Api\\v2' , 'middleware' => ['auth:sanctum']], function () {
     //get profile
     Route::get('/profile_info',[ApiController::class,'getProfile']);
+    Route::get('/get_order_data',[ApiController::class,'getOrdersData']);
     Route::post('/upload_profile_image',[ApiAuthController::class,'uploadImage']);
     //Home page
     Route::get('/slider',[ApiController::class,'slider']);
@@ -40,6 +57,8 @@ Route::group(['prefix' => 'v2', 'as' => 'api.', 'namespace' => 'Api\\v2' , 'midd
     Route::post('/checkout', [ApiController::class,'checkout']);
     Route::post('/app_checkout', [ApiController::class,'app_checkout']);
     Route::post('/cancel-order', [ApiController::class,'cancelOrder']);
+    Route::post('/request-product', [ApiController::class,'requestProductPost']);
+    Route::post('/request-productget', [ApiController::class,'requestProductGet']);
     // notifications
     Route::get('/notifications', [ApiController::class, 'notifications']);
     Route::get('/notification-details/{id}', [ApiController::class, 'notificationDetails']);

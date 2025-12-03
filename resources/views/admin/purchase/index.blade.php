@@ -14,15 +14,16 @@
     </style>
 @endsection
 @section('content')
-@can('delivery_man_create')
+@can('purchase_create')
 <div class="row sticky-div">
     <div class="col-lg-12">
+        
         <a class="btn btn-success" href="{{ route('admin.purchase.create') }}">
             {{ trans('global.add') }} {{ trans('cruds.purchase.title_singular') }}
         </a>
-        <a class="ml-3 btn btn-danger" href="{{ route('admin.purchase.revertShow') }}">
-            {{ trans('global.revert') }} {{ trans('cruds.purchase.title_singular') }}
-        </a>
+        <!--<a class="ml-3 btn btn-danger" href="{{ route('admin.purchase.revertShow') }}">-->
+        <!--    {{ trans('global.revert') }} {{ trans('cruds.purchase.title_singular') }}-->
+        <!--</a>-->
         <a class="ml-3 btn btn-danger" href="#" id="total_amount">
         </a>
         <form action="{{route('admin.stock.backup')}}" method="post" class="float-right">
@@ -32,10 +33,12 @@
                 {{ trans('cruds.purchase.backup_stock') }}
             </button>
         </form>
+       
     </div>
 </div>
+ @endcan
 
-@endcan
+
 <div class="card">
     <div class="card-header">
         {{ trans('cruds.purchase.title_singular') }} {{ trans('global.list') }}
@@ -51,9 +54,9 @@
                     <th>Reference</th>
                     <th>{{ trans('cruds.purchase.fields.purchase_executive') }}</th>
                     <th>Received by</th>
-                    <th>{{ trans('cruds.purchase.fields.amount') }}</th>
+                    <!--<th>{{ trans('cruds.purchase.fields.amount') }}</th>-->
                     <th>{{ trans('cruds.purchase.fields.paid') }}</th>
-                    <th>Trx. ID</th>
+                    <!--<th>Trx. ID</th>-->
                     <th>
                         &nbsp;
                     </th>
@@ -259,9 +262,9 @@ $(function() {
                 { data: 'reference', name: 'reference'},
                 { data: 'receiver_id', name: 'receiver_id'},
                 { data: 'executive_id', name: 'executive_id'},
-                { data: 'amount', name: 'amount', searchable:false},
+                // { data: 'amount', name: 'amount', searchable:false},
                 { data: 'paid', name: 'paid', searchable:false},
-                { data: 'transactions', name:'transactions.id'},
+                // { data: 'transactions', name:'transactions.id'},
                 {data: 'actions', name: '{{ trans('global.actions') }}', searchable: false}
             ],
             ordering:false,

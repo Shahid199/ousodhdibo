@@ -11,6 +11,6 @@
         <td>
             Email: curehealth.helpline@gmail.com
         </td>
-        <td>Printed Date & time: {{ date('Y-m-d H:i:s') }}</td>
+        <td>Date: {{ $toplist->date }}</td>
     </tr>
 </table>

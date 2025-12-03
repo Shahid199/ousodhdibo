@@ -110,6 +110,7 @@
                             {{ session('status') }}
                         </div>
                     @endif
+                    @can('get_sales_data')
                     <div class="my-3">
                         <div class="date-input-row">
                           <label for="start_date">Start Date:</label>
@@ -127,6 +128,8 @@
                                 <canvas id="salesChart"></canvas>
                             
                         </div>
+                    @endcan
+                    @can('get_order_data')
                     <div class="my-3">
                         <div class="date-input-row">
                           <label for="start_date">Start Date:</label>
@@ -156,6 +159,7 @@
                             </tbody>
                         </table>
                     </div>
+                    @endcan
                 </div>
             </div>
         </div>

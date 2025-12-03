@@ -18,6 +18,34 @@
                 @endif
                 <span class="help-block">{{ trans('cruds.banner.fields.name_helper') }}</span>
             </div>
+            <div class="row align-items-center">
+                <div class="col-md-2 justify-content-end align-items-center flex-row dropdown">
+                    <button class="btn btn-danger btn-sm dropdown-toggle dropbtn">Product List</button>
+                    <div id="myDropdown" class="dropdown-menu dropdown-content">
+                        <input class="dropdown-item btn-sm sticky-first" type="text" placeholder="Search.." id="myInput" value="">
+                        @foreach ($products as $t_head)
+                            <a class="dropdown-item btn-sm btn-change-status dropdown-item btn-sm btn-assign-delivery-man" data-id="{{ $t_head->pid }}" href="#">{{ $t_head->product_name }}</a>
+                        @endforeach
+                    </div>
+                </div> 
+                <div class="form-group">
+                    <label class="required" for="name">Product ID</label>
+                    <input class="form-control {{ $errors->has('product_id') ? 'is-invalid' : '' }}" type="text" name="product_id" id="product_id" value="{{ old('product_id', $banner->product_id) }}" required>
+                    @if($errors->has('product_id'))
+                        <span class="text-danger">{{ $errors->first('product_id') }}</span>
+                    @endif
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="required" for="name">Has Button</label>
+                <input class="form-control {{ $errors->has('has_button') ? 'is-invalid' : '' }}" type="text" name="has_button" id="has_button" value="{{ old('has_button', $banner->has_button) }}" required>
+                @if($errors->has('has_button'))
+                    <span class="text-danger">{{ $errors->first('has_button') }}</span>
+                @endif
+            </div>
+            
+            
             <div class="form-group">
                 <label for="photo">{{ trans('cruds.banner.fields.photo') }}</label>
                 <div class="needsclick dropzone {{ $errors->has('photo') ? 'is-invalid' : '' }}" id="photo-dropzone">
@@ -107,7 +135,40 @@
         return _results
     }
 }
+$(".dropbtn").click(function(event) {
+    $(".dropdown-content").toggleClass("show");
+    event.preventDefault();
+});
+$(document).click(function(event) {
+    if (!$(event.target).closest(".dropdown").length) {
+        $(".dropdown-content").removeClass("show");
+        $("#myInput").val("");
+    }
+});
+$("#myInput").on("keyup", function() {
+    var input, filter, div, txtValue;
+    input = $(this);
+    filter = input.val().toUpperCase();
+    div = $("#myDropdown");
+    div.find("a").each(function() {
+      txtValue = $(this).text();
+      if (txtValue.toUpperCase().indexOf(filter) > -1) {
+        $(this).show();
+      } else {
+        $(this).hide();
+      }
+    }
+    );
+});
+    $(document).on('click', '.btn-assign-delivery-man', function(e) {
+    e.preventDefault();
+    //console.log($(this).attr('data-id'));
+    var data=$(this).attr('data-id');
+    $("#product_id").val(data);
+    $(".dropdown-content").removeClass("show");
+    $("#myInput").val("");
 
+});
 </script>
 
 @endsection

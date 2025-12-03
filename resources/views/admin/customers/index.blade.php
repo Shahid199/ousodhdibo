@@ -59,6 +59,7 @@
                         <th>Registered By</th>
                         <th>Status</th>
                         <th></th>
+                        <th>usermac</th>
                     </tr>
                 </thead>
             </table>
@@ -114,6 +115,11 @@
 
             $('.datatable-Customer thead th').each(function() {
                 var title = $(this).text();
+                if (title == 'usermac') {
+                    $(this).html(
+                        ' <select type="text" class="form-control" id="usermac" placeholder="usermac" ></select>'
+                        );
+                }
                 if (title == 'Customer ID') {
                     $(this).html(
                         ' <input type="text" class="form-control customer_id" name="customer_id" style="width: 80px" value="" placeholder="C ID"/>'
@@ -155,7 +161,22 @@
                 }
 
             });
-
+            $("#usermac").select2({
+                placeholder: "usermac",
+                allowClear: true,
+                ajax: {
+                    url: '{{ url('ajax/product-status') }}',
+                    type: "POST",
+                    headers: {
+                        'X-CSRF-TOKEN': _token
+                    },
+                    processResults: function(data) {
+                        return {
+                            results: data
+                        };
+                    }
+                }
+            });
             $("#contact_person").select2({
                 placeholder: "Contact person",
                 allowClear: true,
@@ -325,6 +346,12 @@
                         data: 'actions',
                         name: '{{ trans('global.actions') }}',
                         width: "20%"
+                    },
+                    {
+                        data: 'usermac',
+                        name: 'usermac',
+                        orderable: false,
+                        searchable: false
                     }
                 ],
                 pageLength: 300
@@ -427,6 +454,28 @@
                         '_token': _token
                     },
                     success: function(response) {
+                        table.ajax.reload();
+                    }
+                });
+            });
+            $(document).on("click", ".status-update", function() {
+                // const id = $(this).val();
+                const id = table.row($(this).closest('tr')).data().id;
+                console.log(id);
+                const status = $(this).attr('data-status');
+                $.ajax({
+                    type: "post",
+                    url: "{{ route('admin.customers.updatemacstatus') }}",
+                    headers: {
+                        'x-csrf-token': _token
+                    },
+                    data: {
+                        'status': status,
+                        'id': id,
+                        "_token": "{{ csrf_token() }}",
+                    },
+                    success: function(response) {
+                        toastr.success("Successfully Updated MAC Status !!");
                         table.ajax.reload();
                     }
                 });

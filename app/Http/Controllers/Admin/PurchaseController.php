@@ -139,6 +139,10 @@ class PurchaseController extends Controller
 
     public function store(Request $request)
     {
+        // return response(array(
+        //         'status' => 'error',
+        //         'message' => $request->products
+        //     ), Response::HTTP_OK);
         if ($request->has('file') && $request->has('products')) {
             return response(array(
                 'status' => 'error',
@@ -154,100 +158,93 @@ class PurchaseController extends Controller
                 $purchase->reference = $request->reference;
                 $purchase->supplier_id = $request->supplier_id;
                 $purchase->receiver_id = (int)$request->receiver_id;
-                $purchase->executive_id = (int)auth()->id();
-                $purchase->amount = $request->amount;
-                $purchase->paid = $request->paid;
+                // $purchase->executive_id = (int)auth()->id();
+                $purchase->executive_id = (int)$request->executive_id;
+                $purchase->quantity_total = $request->quantitytotal;
+                $purchase->free_quantity_total = $request->freeqtytotal;
+                $purchase->tp_total = $request->tptotal;
+                $purchase->total_tp_total = $request->totaltptotal;
+                $purchase->vat_total = $request->vattotal;
+                $purchase->rdisc_total = $request->rdisctotal;
+                $purchase->net_total = $request->nettotal;
+                $purchase->sdisc_per = $request->sdisc;
+                $purchase->mpodisc_per = $request->mpodisc;
+                $purchase->sdisc_total = $request->sdisctotal;
+                $purchase->mpodisc_total = $request->mpodisctotal;
+                $purchase->final_val_total = $request->finalvaltotal;
+                $purchase->paid = $request->finalvaltotal;
                 $purchase->save();
-                $allProducts = [];
-                if ($request->has('file')) {
-                    $file  = $request->file('file');
-                    $data = array_map('str_getcsv', file($file->getRealPath()));
-                    $allProducts = array_slice($data, 1);
-                    $amountSumPaid = array_map(function ($fn) {
-                        return (float)$fn[2] * (float)$fn[3];
-                    }, $allProducts);
-                    $amountSumPaid = array_sum($amountSumPaid);
-                    $purchase->amount = $amountSumPaid;
-                    $purchase->paid = $amountSumPaid;
-                    $purchase->save();
-                    if (!file_exists(storage_path('backups/purchase'))) {
-                        mkdir(storage_path('backups/purchase'), 0755, true);
-                    }
-                    $file->move(storage_path('backups/purchase'), $file->getClientOriginalName());
-                } else {
-                    $allProducts = json_decode($request->products);
-                }
+                $allProducts = json_decode($request->products);
                 $notFoundProducts = [];
                 foreach ($allProducts as $product) {
-                    if (!$request->has('file')) {
                         $product = (array) $product;
-                    } else {
-                        $tmp = $product;
-                        unset($product);
-                        $product["id"] =  (int) $tmp[0];
-                        $product["quantity"] =  (int) $tmp[2];
-                        $product["purchase_price"] =  (float) $tmp[3];
-                    }
-                    if (is_null(Product::find($product['id']))) {
-                        array_push($notFoundProducts, $product['id']);
+                    if (is_null(Product::find($product['product_id']))) {
+                        array_push($notFoundProducts, $product['product_id']);
                         continue;
                     };
-
                     $purchaseProduct = new PurchaseProduct();
                     $purchaseProduct->purchase_id = $purchase->id;
-                    $purchaseProduct->product_id = $product['id'];
+                    $purchaseProduct->product_id = $product['product_id'];
                     $purchaseProduct->quantity = $product['quantity'];
-                    $purchaseProduct->purchase_price = $product['purchase_price'];
+                    $purchaseProduct->free_quantity = $product['free_quantity'];
+                    $purchaseProduct->tp = $product['tp'];
+                    $purchaseProduct->total_tp = $product['total_tp'];
+                    $purchaseProduct->total_quantity = $purchaseProduct->quantity + $purchaseProduct->free_quantity;
+                    $purchaseProduct->vat_per = $product['vat_per'];
+                    $purchaseProduct->vat_amount = $product['vat_amount'];
+                    $purchaseProduct->rdisc_per = $product['rdisc_per'];
+                    $purchaseProduct->rdisc_amount = $product['rdisc_amount'];
+                    $purchaseProduct->net_value = $product['net_value'];
+                    $purchaseProduct->sdisc_amount = $product['sdisc_value'];
+                    $purchaseProduct->mpodisc_amount = $product['mpodisc_value'];
+                    $purchaseProduct->final_amount = $product['final_value'];
+                    $purchaseProduct->purchase_price = $product['unit_price'];
                     $purchaseProduct->save();
-                    $stock = Stock::where('product_id', $product['id'])->first();
+                    $stock = Stock::where('product_id', $product['product_id'])->first();
                     if ($stock) {
-                        $stock->quantity = $stock->quantity + $product['quantity'];
+                        $stock->quantity = $stock->quantity + ($product['quantity'] + $product['free_quantity']);
                         $stock->purchase_date = date('Y-m-d');
-                        if ($stock->unite_price > 0 && $stock->getRawOriginal('quantity') > 0) {
-                            $stock->unite_price = (($stock->unite_price + $product['purchase_price']) / 2);
-                        } else {
-                            $stock->unite_price = $product['purchase_price'];
-                        }
+                        $stock->unite_price = 0.00;
                         $stock->save();
                     } else {
                         $stock = new Stock();
                         $stock->purchase_date = date('Y-m-d');
-                        $stock->product_id = $product['id'];
-                        $stock->quantity = $product['quantity'];
-                        $stock->unite_price = $product['purchase_price'];
+                        $stock->product_id = $product['product_id'];
+                        $stock->quantity = ($product['quantity'] + $product['free_quantity']);
+                        $stock->unite_price = 0.00;
                         $stock->save();
                     }
-                    $realStock = RealStock::where('product_id', $product['id'])->first();
+                    $realStock = RealStock::where('product_id', $product['product_id'])->first();
                     $opening_stock = $realStock->quantity;
                     $closing_stock;
                     $supplierId = $request->supplier_id;
                     $tod_date = Carbon::now()->format('Y-m-d');
-                    $unit_price = $product['purchase_price'];
-                    $quantity = $product['quantity'];
+                    $unit_price = $product['unit_price'];
+                    $quantity = $product['quantity'] + $product['free_quantity'];
                     $value = $quantity * $unit_price;
                     $remarks = "Purchase " . ($purchase->id ?? '');
                     if ($realStock) {
-                        $realStock->quantity = $realStock->quantity + $product['quantity'];
+                        $realStock->quantity = $realStock->quantity + ($product['quantity'] + $product['free_quantity']);
                         $closing_stock = $realStock->quantity;
                         $realStock->purchase_date = date('Y-m-d');
                         if ($realStock->unite_price > 0 && $realStock->getRawOriginal('quantity') > 0) {
-                            $realStock->unite_price = (($realStock->unite_price + $product['purchase_price']) / 2);
+                            $realStock->unite_price = (($realStock->unite_price + $product['unit_price']) / 2);
                         } else {
-                            $realStock->unite_price = $product['purchase_price'];
+                            $realStock->unite_price = $product['unit_price'];
                         }
                         $realStock->save();
                     } else {
                         $realStock = new RealStock();
                         $realStock->purchase_date = date('Y-m-d');
-                        $realStock->product_id = $product['id'];
-                        $realStock->quantity = $product['quantity'];
+                        $realStock->product_id = $product['product_id'];
+                        $realStock->quantity = $product['quantity'] + $product['free_quantity'];
                         $closing_stock = $realStock->quantity;
-                        $realStock->unite_price = $product['purchase_price'];
+                        $realStock->unite_price = $product['unit_price'];
                         $realStock->save();
                     }
                     // Check column names match database schema
                     DB::table('product_ledger')->insert([
-                        'product_id' => $product['id'],
+                        'product_id' => $product['product_id'],
                         'supplier_id' => $supplierId,
                         'opening_stock' => $opening_stock,
                         'closing_stock' => $closing_stock,
@@ -271,7 +268,7 @@ class PurchaseController extends Controller
             DB::rollback();
             return response(array(
                 'status' => 'error',
-                'message' => $e
+                'message' => $e->getMessage()
             ), Response::HTTP_OK);
         }
         return response(array(

@@ -35,9 +35,11 @@
             }
         }
     </style>
-
+    @if($f == 1)
+        No Data Found.
+    @else
     <h2 class="text-center">{{ $name }}&nbsp;{{ $date }}</h2>
-
+    
     <div class="card">
         <div class="card-body">
             <div class="col-12">
@@ -90,4 +92,5 @@
             </div>
         </div>
     </div>
+    @endif
 @endsection

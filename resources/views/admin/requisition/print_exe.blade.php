@@ -48,6 +48,7 @@
                         <th>Product Name</th>
                         <th class="manufacturing_company_th">Company Name</th>
                         <th>Ordered Quantity</th>
+                        <th>Preordered Quantity</th>
                         <th>Stock Quantity</th>
                         <th>Requisition</th>
                         <th>Previous Purchase Price </th>
@@ -64,6 +65,7 @@
                                 <td>{{ $item->product_forms }}&nbsp;{{ $item->product_name }}</td>
                                 <td>{{ $item->company_name }}</td>
                                 <td>{{ $item->order_stock }}</td>
+                                <td>{{ $item->preorder_quantity }}</td>
                                 <td>{{ $item->stock_quantity }}</td>
                                 <td>{{ $item->requisition }}</td>
                                 <td>{{ $item->purchase_price }}</td>
@@ -73,6 +75,7 @@
                             </tr>
                         @endforeach
                         <tr>
+                            <td></td>
                             <td></td>
                             <td></td>
                             <td></td>

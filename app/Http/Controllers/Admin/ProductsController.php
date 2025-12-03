@@ -30,7 +30,8 @@ class ProductsController extends Controller
 
         if ($request->ajax()) {
             $query = Product::with(['manufacturing_company', 'product_forms', 'product_generics'])->select(sprintf('%s.*', (new Product())->table));
-            $table = Datatables::of($query->latest());
+            // $table = Datatables::of($query->latest());
+            $table = Datatables::of($query->orderBy('id', 'ASC'));
 
             $table->addColumn('placeholder', '&nbsp;');
             $table->addColumn('actions', '&nbsp;');
@@ -232,7 +233,7 @@ class ProductsController extends Controller
             }
         } elseif ($product->photo) {
             $product->photo->delete();
-            $product->addMediaFromUrl("https://curehealth.care/medicine.jpg")->toMediaCollection('photo');
+            $product->addMediaFromUrl("https://sashealth.ltd/medicine-2.jpg")->toMediaCollection('photo');
         }
 
         return redirect()->route('admin.products.index');

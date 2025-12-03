@@ -218,55 +218,55 @@ x<div class="left-side-menu">
                     </li>
                 @endcan
 
-                @can('transaction_access')
-                    <li class="{{ request()->is('admin/transaction*') ? 'menuitem-active' : '' }}">
-                        <a href="#transactions" data-toggle="collapse">
-                            <i class="fa-fw nav-icon fas fa-file-invoice-dollar"></i>
-                            <span>
-                                {{ trans('cruds.transactions.title') }}
-                            </span>
-                            <span class="menu-arrow"></span>
-                        </a>
-                        <div class="collapse {{ request()->is('admin/transaction*') ? 'show' : '' }}" id="transactions">
-                            <ul class="nav-second-level">
-                                <li>
-                                    <a href="{{ route('admin.transaction.index') }}"
-                                        class="{{ !request()->is('admin/transaction/heads') && (request()->is('admin/transaction') || request()->is('admin/transaction/*')) ? 'active' : '' }}">
-                                        <span>
-                                            {{ trans('cruds.transactions.title') }}
-                                        </span>
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="{{ route('admin.transaction.head.show') }}"
-                                        class="{{ request()->is('admin/transaction/heads') || request()->is('admin/transaction/heads') ? 'active' : '' }}">
-                                        <span>
-                                            {{ trans('cruds.transactions.trxhead') }}
-                                        </span>
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="{{ route('admin.reports.user_transac_history') }}"
-                                        class="{{ request()->is('admin/transaction/heads') || request()->is('admin/transaction/heads') ? 'active' : '' }}">
-                                        <span>
-                                            User Trx.
-                                        </span>
-                                    </a>
-                                </li>
-                                    <li class="nav-item">
-                                        <a href="{{ route('admin.reports.balance_per_day') }}"
-                                            class="nav-link {{ request()->is('admin/reports/balance_today') ? 'active' : '' }}">
-                                            <span>
-                                                Todays Balance Report
-                                            </span>
-                                        </a>
-                                    </li>
+                <!--@can('transaction_access')-->
+                <!--    <li class="{{ request()->is('admin/transaction*') ? 'menuitem-active' : '' }}">-->
+                <!--        <a href="#transactions" data-toggle="collapse">-->
+                <!--            <i class="fa-fw nav-icon fas fa-file-invoice-dollar"></i>-->
+                <!--            <span>-->
+                <!--                {{ trans('cruds.transactions.title') }}-->
+                <!--            </span>-->
+                <!--            <span class="menu-arrow"></span>-->
+                <!--        </a>-->
+                <!--        <div class="collapse {{ request()->is('admin/transaction*') ? 'show' : '' }}" id="transactions">-->
+                <!--            <ul class="nav-second-level">-->
+                <!--                <li>-->
+                <!--                    <a href="{{ route('admin.transaction.index') }}"-->
+                <!--                        class="{{ !request()->is('admin/transaction/heads') && (request()->is('admin/transaction') || request()->is('admin/transaction/*')) ? 'active' : '' }}">-->
+                <!--                        <span>-->
+                <!--                            {{ trans('cruds.transactions.title') }}-->
+                <!--                        </span>-->
+                <!--                    </a>-->
+                <!--                </li>-->
+                <!--                <li>-->
+                <!--                    <a href="{{ route('admin.transaction.head.show') }}"-->
+                <!--                        class="{{ request()->is('admin/transaction/heads') || request()->is('admin/transaction/heads') ? 'active' : '' }}">-->
+                <!--                        <span>-->
+                <!--                            {{ trans('cruds.transactions.trxhead') }}-->
+                <!--                        </span>-->
+                <!--                    </a>-->
+                <!--                </li>-->
+                <!--                <li>-->
+                <!--                    <a href="{{ route('admin.reports.user_transac_history') }}"-->
+                <!--                        class="{{ request()->is('admin/transaction/heads') || request()->is('admin/transaction/heads') ? 'active' : '' }}">-->
+                <!--                        <span>-->
+                <!--                            User Trx.-->
+                <!--                        </span>-->
+                <!--                    </a>-->
+                <!--                </li>-->
+                <!--                    <li class="nav-item">-->
+                <!--                        <a href="{{ route('admin.reports.balance_per_day') }}"-->
+                <!--                            class="nav-link {{ request()->is('admin/reports/balance_today') ? 'active' : '' }}">-->
+                <!--                            <span>-->
+                <!--                                Todays Balance Report-->
+                <!--                            </span>-->
+                <!--                        </a>-->
+                <!--                    </li>-->
                                 
-                            </ul>
-                        </div>
+                <!--            </ul>-->
+                <!--        </div>-->
 
-                    </li>
-                @endcan
+                <!--    </li>-->
+                <!--@endcan-->
                 @can('order_access')
                     <li class="{{ request()->is('admin/orders*') ? 'menu-open menuitem-active' : '' }} ">
                         <a href="{{ route('admin.orders.index') }}"
@@ -279,15 +279,76 @@ x<div class="left-side-menu">
                     </li>
                 @endcan
                 @can('invoice_show')
-                    <li class="{{ request()->is('admin/invoice*') ? 'menu-open menuitem-active' : '' }} ">
-                        <a href="{{ route('admin.invoice.index') }}"
-                            class="nav-link {{ request()->is('admin/invoice') || request()->is('admin/invoice/*') ? 'active' : '' }}">
-                            <i class="fa-fw nav-icon fas fa-receipt"></i>
+                    <li class="{{ request()->is('admin/products*') ? 'menuitem-active' : '' }} {{ request()->is('admin/manufacturing-companies*') ? 'menuitem-active' : '' }} {{ request()->is('admin/product-forms*') ? 'menuitem-active' : '' }}">
+                        <a href="#products" data-toggle="collapse">
+                            <i class="fa-fw nav-icon fa fa-box"></i>
                             <span>
-                                Invoice
+                                Invoice Module
                             </span>
+                            <span class="menu-arrow"></span>
                         </a>
-                    </li>
+                        <div class="collapse {{ request()->is('admin/invoice*') ? 'show' : '' }} {{ request()->is('admin/sales_return*') ? 'show' : '' }} {{ request()->is('admin/short_invoice*') ? 'show' : '' }}"
+                            id="products">
+                            <ul class="nav-second-level">
+                                <li>
+                                    <a href="{{ route('admin.invoice.index') }}"
+                                        class="nav-link {{ request()->is('admin/invoice') || request()->is('admin/invoice/*') ? 'active' : '' }}">
+                                        <i class="fa-fw nav-icon fas fa-receipt"></i>
+                                        <span>
+                                            Invoices
+                                        </span>
+                                    </a>
+                                </li>
+                                @can('sales_return_access')
+                                <li>
+                                    <a href="{{ route('admin.sales_return.index') }}"
+                                        class="{{ request()->is('admin/sales_return') || request()->is('admin/sales_return/') ? 'active' : '' }}">
+                                        <i class="fa-fw nav-icon fa fa-gift">
+            
+                                        </i>
+                                        <span>
+                                            Sales Return
+                                        </span>
+                                    </a>
+                                </li>
+                                @endcan
+                                @can('short_invoice_access')
+                                <li>
+                                    <a href="{{ route('admin.short_invoice.index') }}"
+                                        class="{{ request()->is('admin/short_invoice') || request()->is('admin/short_invoice/') ? 'active' : '' }}">
+                                        <i class="fa-fw nav-icon fa fa-gift">
+            
+                                        </i>
+                                        <span>
+                                            Short Invoice
+                                        </span>
+                                    </a>
+                                </li>
+                                @endcan
+                            </ul>
+                
+                    <!--<li class="{{ request()->is('admin/invoice*') ? 'menu-open menuitem-active' : '' }} ">-->
+                    <!--    <a href="{{ route('admin.invoice.index') }}"-->
+                    <!--        class="nav-link {{ request()->is('admin/invoice') || request()->is('admin/invoice/*') ? 'active' : '' }}">-->
+                    <!--        <i class="fa-fw nav-icon fas fa-receipt"></i>-->
+                    <!--        <span>-->
+                    <!--            Invoice-->
+                    <!--        </span>-->
+                    <!--    </a>-->
+                    <!--</li>-->
+                    <!--@can('sales_return_access')-->
+                    <!--    <li class="{{ request()->is('admin/sales_return') ? 'menu-open menuitem-active' : '' }} ">-->
+                    <!--        <a href="{{ route('admin.sales_return.index') }}"-->
+                    <!--            class="{{ request()->is('admin/sales_return') || request()->is('admin/sales_return/') ? 'active' : '' }}">-->
+                    <!--            <i class="fa-fw nav-icon fa fa-gift">-->
+    
+                    <!--            </i>-->
+                    <!--            <span>-->
+                    <!--                Sales Return-->
+                    <!--            </span>-->
+                    <!--        </a>-->
+                    <!--    </li>-->
+                    <!--@endcan-->
                 @endcan
                 @can('toplist_access')
                     <li class="{{ request()->is('admin/toplist*') ? 'menu-open menuitem-active' : '' }} ">

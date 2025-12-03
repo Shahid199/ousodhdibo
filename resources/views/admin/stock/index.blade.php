@@ -46,8 +46,8 @@
                         <th>Purchase Date</th>
                         <th>Previous Purchase Price</th>
                         <th>Quantity</th>
-                        <th>Unit Price</th>
-                        <th>Stock Value</th>
+                        <!--<th>Unit Price</th>-->
+                        <!--<th>Stock Value</th>-->
                     </tr>
                 </thead>
             </table>
@@ -129,33 +129,33 @@
                     {
                         data: 'quantity'
                     },
-                    @can('stock_edit')
-                        {
-                            data: null,
-                            render: (data) => {
-                                return data.unite_price +
-                                    '<button data-toggle="modal" data-target="#commonModal" data-product_id="' +
-                                    data.product_id +
-                                    '" data-id="' + data.id +
-                                    '" class="openModal ml-2 btn btn-xs btn-outline-danger"><i class="fa fa-pencil-alt"></i></button>';
-                            },
-                            searchable: false
-                        },
-                    @else
-                        {
-                            data: null,
-                            render: (data) => {
-                                return data.unite_price;
-                            },
-                            searchable: false
-                        },
-                    @endcan {
-                        data: null,
-                        searchable: false,
-                        render: function(data) {
-                            return (data.quantity * data.unite_price).toFixed(2);
-                        }
-                    }
+                    // @can('stock_edit')
+                    //     {
+                    //         data: null,
+                    //         render: (data) => {
+                    //             return data.unite_price +
+                    //                 '<button data-toggle="modal" data-target="#commonModal" data-product_id="' +
+                    //                 data.product_id +
+                    //                 '" data-id="' + data.id +
+                    //                 '" class="openModal ml-2 btn btn-xs btn-outline-danger"><i class="fa fa-pencil-alt"></i></button>';
+                    //         },
+                    //         searchable: false
+                    //     },
+                    // @else
+                    //     {
+                    //         data: null,
+                    //         render: (data) => {
+                    //             return data.unite_price;
+                    //         },
+                    //         searchable: false
+                    //     },
+                    // @endcan {
+                    //     data: null,
+                    //     searchable: false,
+                    //     render: function(data) {
+                    //         return (data.quantity * data.unite_price).toFixed(2);
+                    //     }
+                    // }
                 ],
                 ordering: false,
                 lengthMenu: [50,100,200,{label:'All', value: -1}],

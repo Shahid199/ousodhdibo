@@ -45,14 +45,16 @@
                     <thead>
                     <tr>
                         <th>SL</th>
+                        <th>Product ID</th>
                         <th>Product Name</th>
                         <th class="manufacturing_company_th">Company Name</th>
                         <th>Ordered Quantity</th>
+                        <th>Preorder Quantity</th>
                         <th>Stock Quantity</th>
                         <th>Requisition</th>
-                        <th>Previous Purchase Price </th>
+                        <th>Previous Purchase Price</th>
                         <th>Total Amount</th>
-                        <th>Sealing Price </th>
+                        <th>Selling Price </th>
                         <th>New Purchase Price </th>
                     </tr>
                     </thead>
@@ -66,29 +68,32 @@
                     @foreach($test as $key=>$items)
                         @foreach ($items as $item)
                             @php
-                                $quan = $quan + (int)($item->stock > $item->order_stock ? 0 : $item->order_stock -$item->stock);
+                                $quan = $quan + $item->requisition;
                                 $price = $price + (float)($item->purchase_price ? $item->purchase_price : 0);
-                                $totalValue = $totalValue + (float)((int)($item->stock > $item->order_stock ? 0 : $item->order_stock -$item->stock)
-                                                * (float)($item->purchase_price ? $item->purchase_price : 0));
+                                $totalValue = $totalValue + $item->requisition
+                                                * (float)($item->purchase_price ? $item->purchase_price : 0);
                             @endphp
-                            @if($item->stock < $item->order_stock)
                                 <tr>
                                     <td>{{ $i }}</td>
+                                    <td>{{ $item->product_id}}</td>
                                     <td>{{ $item->commercial_name}}</td>
                                     <td class="manufacturing_company">
                                         {{ $item->manufacturing_company }}
                                     </td>
                                     <td>{{ $item->order_stock }}</td>
+                                    <td>{{ $item->preorder_quantity }}</td>
                                     <td>{{ $item->stock }}</td>
-                                    <td>{{ $item->stock > $item->order_stock ? 0 : $item->order_stock -$item->stock }}</td>
+                                    <td>
+                                        {{ $item->requisition }}
+                                    </td>
                                     <td>{{ $item->purchase_price ? $item->purchase_price : 0 }}</td>
                                     <td>
                                         {{ 
                                             number_format
                                             (
-                                                ($item->stock > $item->order_stock ? 0 : $item->order_stock - $item->stock) *
-                                                ($item->purchase_price ? $item->purchase_price : 0)
-                                            ,2)
+                                                $item->requisition * ($item->purchase_price ? $item->purchase_price : 0)
+                                            ,2
+                                            )
                                         }}
                                     </td>
                                     <td>{{ $item->sale_price }}</td>
@@ -97,10 +102,11 @@
                                 @php
                                     $i++;
                                 @endphp
-                            @endif
                         @endforeach
                     @endforeach
                         <tr>
+                            <td></td>
+                            <td></td>
                             <td></td>
                             <td></td>
                             <td></td>

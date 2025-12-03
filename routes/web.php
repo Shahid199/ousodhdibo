@@ -24,13 +24,17 @@ Auth::routes(['register' => false]);
 
 
 // All Ajax Query
-Route::post('ajax/get-sales-data', 'AjaxController@salesData')->name('ajax.salesData');
-// Route::post('ajax/get-order-data', 'AjaxController@orderData')->name('ajax.orderData');
-Route::post('ajax/get-order-data', 'AjaxController@getOrderData')->name('ajax.getOrderData');
-Route::post('ajax/products', 'AjaxController@products')->name('ajax.products');
 
+Route::post('ajax/products', 'AjaxController@products')->name('ajax.products');
+Route::post('ajax/get-sales-data', 'AjaxController@salesData')->name('ajax.salesData');
+    // Route::post('ajax/get-order-data', 'AjaxController@orderData')->name('ajax.orderData');
+Route::post('ajax/get-order-data', 'AjaxController@getOrderData')->name('ajax.getOrderData');
 Route::post('ajax/purchase_products', 'AjaxController@purchase_product')->name('ajax.purchase_product');
+Route::post('ajax/invoice_products', 'AjaxController@invoice_product')->name('ajax.invoice_product');
+Route::post('ajax/short_invoice_products', 'AjaxController@short_invoice_product')->name('ajax.short_invoice_product');
 Route::post('ajax/purchase_id', 'AjaxController@purchase_id')->name('ajax.purchase_id');
+Route::post('ajax/sales_return_id', 'AjaxController@sales_return_id')->name('ajax.sales_return_id');
+Route::post('ajax/short_invoice_id', 'AjaxController@short_invoice_id')->name('ajax.short_invoice_id');
 Route::post('ajax/search_products', 'AjaxController@search_products')->name('ajax.search_products');
 Route::post('ajax/manufacturingCompany', 'AjaxController@manufacturingCompany')->name('ajax.manufacturingCompany');
 Route::post('ajax/productGenerics', 'AjaxController@productGenerics')->name('ajax.productGenerics');
@@ -143,6 +147,25 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'mi
     Route::get('purchase_return/','PurchaseReturnController@index')->name('purchase_return.index')->middleware('permissions:purchase_return_show');
     Route::get('purchase_return/show/{purchase_return}','PurchaseReturnController@show')->name('purchase_return.show')->middleware('permissions:purchase_return_show_det');
     Route::post('purchase_return_approve/{id}','PurchaseReturnController@approve')->name('purchase_return.approve')->middleware('permissions:purchase_return_approve');
+    
+    //sales Return
+    Route::post('sales_return/create','SalesReturnController@store')->name('sales_return.create')->middleware('permissions:sales_return_store');
+    Route::get('sales_return/create','SalesReturnController@create')->name('sales_return.create')->middleware('permissions:sales_return_create');
+    Route::get('sales_return/','SalesReturnController@index')->name('sales_return.index')->middleware('permissions:sales_return_show');
+    Route::get('sales_return/show/{sales_return}','SalesReturnController@show')->name('sales_return.show')->middleware('permissions:sales_return_show_det');
+    Route::post('sales_return_approve/{id}','SalesReturnController@approve')->name('sales_return.approve')->middleware('permissions:sales_return_approve');
+    Route::post('sales_return_disapprove/{id}','SalesReturnController@disapprove')->name('sales_return.disapprove')->middleware('permissions:sales_return_disapprove');
+    Route::post('sales_return_delete/{id}','SalesReturnController@delet')->name('sales_return.delete')->middleware('permissions:sales_return_delete');
+    
+    //short_invoice
+    Route::post('short_invoice/create','ShortInvoiceController@store')->name('short_invoice.create')->middleware('permissions:short_invoice_store');
+    Route::get('short_invoice/create','ShortInvoiceController@create')->name('short_invoice.create')->middleware('permissions:short_invoice_create');
+    Route::get('short_invoice/','ShortInvoiceController@index')->name('short_invoice.index')->middleware('permissions:short_invoice_show');
+    Route::get('short_invoice/show/{sales_return}','ShortInvoiceController@show')->name('short_invoice.show')->middleware('permissions:short_invoice_show_det');
+    Route::post('short_invoice_approve/{id}','ShortInvoiceController@approve')->name('short_invoice.approve')->middleware('permissions:short_invoice_approve');
+    Route::post('short_invoice_disapprove/{id}','ShortInvoiceController@disapprove')->name('short_invoice.disapprove')->middleware('permissions:short_invoice_disapprove');
+    Route::post('short_invoice_delete/{id}','ShortInvoiceController@delet')->name('short_invoice.delete')->middleware('permissions:short_invoice_delete');
+    
     // Stock Adjust
     Route::resource('stock-adjust', 'StockAdjustController');
 
@@ -335,6 +358,7 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'mi
           }
         )->name('customers.product_show')->middleware('permissions:product_show_permission');
     Route::post('customers/product_show_save', 'CustomerController@product_show_save')->name('customers.product_show_save')->middleware('permissions:product_show_permission');
+    Route::post('customers/updatemacstatus', 'CustomerController@updatemacstatus')->name('customers.updatemacstatus');
     Route::resource('customers', 'CustomerController');
 
     // profile

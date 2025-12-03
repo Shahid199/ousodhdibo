@@ -53,10 +53,10 @@
                                     href="#">Completed</a>
                                 <a class="dropdown-item btn-sm btn-change-status" data-id="10" data-status="On The Way"
                                     href="#">On The Way</a>
-                                <a class="dropdown-item btn-sm btn-change-status" data-id="10" data-status="Full Short"
-                                    href="#">Full Short</a>
-                                <a class="dropdown-item btn-sm btn-change-status" data-id="10" data-status="Full Return"
-                                    href="#">Full Return</a>
+                                <!--<a class="dropdown-item btn-sm btn-change-status" data-id="10" data-status="Full Short"-->
+                                <!--    href="#">Full Short</a>-->
+                                <!--<a class="dropdown-item btn-sm btn-change-status" data-id="10" data-status="Full Return"-->
+                                <!--    href="#">Full Return</a>-->
                             </div>
                         </div>
                         {{-- <div class="btn-group float-right mr-1">
@@ -73,10 +73,10 @@
                                     href="#">On The Way</a>
                                 <a class="dropdown-item btn-sm btn-re-change-status" data-id="10" data-status="On The Way"
                                     href="#">On The Way</a>
-                                <a class="dropdown-item btn-sm btn-re-change-status" data-id="10" data-status="Full Short"
-                                    href="#">Full Short</a>
-                                <a class="dropdown-item btn-sm btn-re-change-status" data-id="10" data-status="Full Return"
-                                    href="#">Full Return</a>
+                                <!--<a class="dropdown-item btn-sm btn-re-change-status" data-id="10" data-status="Full Short"-->
+                                <!--    href="#">Full Short</a>-->
+                                <!--<a class="dropdown-item btn-sm btn-re-change-status" data-id="10" data-status="Full Return"-->
+                                <!--    href="#">Full Return</a>-->
                             </div>
                         </div> --}}
                             
@@ -136,7 +136,7 @@
                         <th></th>
                         <th>Invoice ID</th>
                         <th>Generated Date</th>
-                        <th style="width: 120px">OrderID’s</th>
+                        <!--<th style="width: 120px">OrderID’s</th>-->
                         <th>Shop Name</th>
                         <th>Zone</th>
                         <th>Delivery Man</th>
@@ -324,10 +324,10 @@
                     {
                         data: 'date'
                     },
-                    {
-                        data: 'orders',
-                        className: 'fixed-width'
-                    },
+                    // {
+                    //     data: 'orders',
+                    //     className: 'fixed-width'
+                    // },
                     {
                         data: 'shop_details'
                     },
@@ -339,7 +339,7 @@
                         width: "20%"
                     },
                     {
-                        data: 'discount'
+                        data: 'addi_discount'
                     },
                     {
                         data: 'total_amount'
@@ -592,7 +592,12 @@
                         } else {
                             toastr.error(response.message)
                         }
-                        table.ajax.reload();
+                        // table.ajax.reload();
+                        table.ajax.reload(null, false);
+                        table.columns().checkboxes.deselect(true);
+                    },
+                    complete: function() {
+                        $btn.prop('disabled', false); // Re-enable button
                     }
                 });
                 // error: function() {

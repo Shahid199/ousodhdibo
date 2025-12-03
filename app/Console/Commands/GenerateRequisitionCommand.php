@@ -115,7 +115,7 @@ class GenerateRequisitionCommand extends Command
         $back = $today->diffInDays($cursorDate);
 
         $fromDate = $cursorDate->format('Y-m-d') . ' 07:01:00';
-        $toDate   = $today->format('Y-m-d') . ' 07:00:59';
+        $toDate   = $today->format('Y-m-d') . ' 23:59:00';
 
         $this->info("Calculated daily range with $back day(s) gap:");
         $this->info("From: $fromDate");
@@ -155,10 +155,21 @@ class GenerateRequisitionCommand extends Command
      */
     private function generateReq($from, $to)
     {
+        // DB::table('orders')
+        //     ->whereBetween('created_at', [$from, $to])
+        //     ->where('status', 'Pending')
+        //     ->update(['status' => 'Accepted']);
+        // ->update(['status' => 'Accepted']);
         DB::table('orders')
-            ->whereBetween('created_at', [$from, $to])
-            ->where('status', 'Pending')
-            ->update(['status' => 'Accepted']);
+        ->where('status', 'Pending')
+        ->where(function ($query) use ($from, $to) {
+            $query->whereBetween('created_at', [$from, $to])
+                  ->orWhere(function ($q) use ($from, $to) {
+                      $q->whereNotNull('order_placed_at')
+                        ->whereBetween('order_placed_at', [$from, $to]);
+                  });
+        })
+        ->update(['status' => 'Accepted']);
         $this->info("Generating requisition for period: $from to $to");
         $preOrder = SiteSetting::select(['id', 'activation_time', 'deactivation_time', 'setting_value', 'is_active', 'value1', 'value2'])->find(SiteSetting::PREORDER);
         $preOrderOn = false;
@@ -168,7 +179,14 @@ class GenerateRequisitionCommand extends Command
         try {
             DB::beginTransaction();
             if ($preOrderOn  && !$preOrder->value2) {
-                $orders = Order::select('id')->whereNotNUll('order_placed_at')->whereBetween('order_placed_at', [$from, $to])->where('status', 'Accepted')->pluck('id');
+                // $orders = Order::select('id')->whereNotNUll('order_placed_at')->whereBetween('order_placed_at', [$from, $to])->where('status', 'Accepted')->pluck('id');
+                $orders = Order::select('id')
+                ->where('status', 'Accepted')
+                ->where(function ($query) use ($from, $to) {
+                    $query->whereBetween('order_placed_at', [$from, $to])
+                          ->orWhereBetween('created_at', [$from, $to]);
+                })
+                ->pluck('id');
             } else {
                 $orders = Order::select('id')->whereBetween('created_at', [$from, $to])->where('status', 'Accepted')->pluck('id');
             }
@@ -192,10 +210,26 @@ class GenerateRequisitionCommand extends Command
     {
         $requisition = Requisition::where('id', $id)->first();
         if ($requisition) {
-            $orderProducts = OrderProduct::with('product','product.product_forms','product.manufacturing_company')->groupBy('product_id')
-                ->selectRaw('*, sum(quantity) as quantity')
-                ->whereIn('order_id', json_decode($requisition->order_ids))
-                ->get();
+            // $orderProducts = OrderProduct::with('product','product.product_forms','product.manufacturing_company')->groupBy('product_id')
+            //     ->selectRaw('*, sum(quantity) as quantity')
+            //     ->whereIn('order_id', json_decode($requisition->order_ids))
+            //     ->get();
+            
+            $orderProducts = OrderProduct::with([
+                'product',
+                'product.product_forms',
+                'product.manufacturing_company'
+            ])
+            ->selectRaw('
+                *,
+                product_id,
+                SUM(CASE WHEN in_pre_order = 1 THEN quantity ELSE 0 END) AS preorder_quantity,
+                SUM(CASE WHEN in_pre_order = 0 THEN quantity ELSE 0 END) AS normal_quantity,
+                MAX(id) as id  -- dummy column for model hydration
+            ')
+            ->whereIn('order_id', json_decode($requisition->order_ids))
+            ->groupBy('product_id')
+            ->get();
             $orders = $orderProducts->map(function ($product) {
                 $product['product_id'] = $product->product->id;
                 // $product['commercial_name'] =  $product->product->product_forms->name." ".$product->product->commercial_name." "."(".$product->product->box_size.$product->product->unit_type.")";
@@ -227,9 +261,15 @@ class GenerateRequisitionCommand extends Command
                         $saved->product_id = $item->product->id;
                         $saved->product_forms = $item->product_forms;
                         $saved->product_name = $item->commercial_name;
-                        $saved->order_stock = $item->quantity;
+                        $saved->order_stock = $item->normal_quantity;
+                        $saved->preorder_quantity = $item->preorder_quantity ?? 0;
                         $saved->stock_quantity = $item->stock->quantity;
-                        $saved->requisition = $item->stock->quantity > $item->quantity ? 0 : $item->quantity - $item->stock->quantity;
+                        if($saved->preorder_quantity > 0 ){
+                            // $saved->requisition = $item->stock->quantity > ($item->normal_quantity + $item->preorder_quantity) ? 0 : ($item->normal_quantity + $item->preorder_quantity) - $item->stock->quantity;
+                            $saved->requisition = $saved->preorder_quantity;
+                        }else{
+                            $saved->requisition = $item->stock->quantity > $item->normal_quantity ? 0 : $item->normal_quantity - $item->stock->quantity;
+                        }
                         $saved->purchase_price = $item->stock->last_purchase_price ? $item->stock->last_purchase_price->purchase_price : 0;
                         $saved->sale_price = $item->product->sale_price;
                         $saved->new_purchase_price = '';

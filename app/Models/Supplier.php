@@ -20,6 +20,7 @@ class Supplier extends Model
         'name',
         'phone',
         'contact_person',
+        'opening_balance',
         'bin',
         'contact_person_address',
         'status',

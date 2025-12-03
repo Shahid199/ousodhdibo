@@ -107,7 +107,16 @@
         .navbar-custom {
             /*background-color: #26759c;*/
              background-color: #00695c;
+             height: 100px;
         }
+        
+        /*.navbar-custom {*/
+        /*    background-color: #00695c;*/
+            padding: 25px 0; /* increase top/bottom padding for height */
+        /*    display: flex;*/
+            align-items: center; /* vertically center items */
+        /*    min-height: 100px;*/
+        /*}*/
 
         .modal-header {
             background-color: #edeff1;
@@ -182,11 +191,21 @@
             height: 20px;
         }
 
-        @media print {
-            .mediaOnly {
-                display: none !important;
-            }
-        }
+
+.logo-box img {
+    height: 70px !important;
+    width: 70px;
+}
+@media (max-width: 768px) {
+    .logo-box img {
+        height: 100px !important;
+    }
+}
+        /*@media print {*/
+        /*    .mediaOnly {*/
+        /*        display: none !important;*/
+        /*    }*/
+        /*}*/
     </style>
 
 </head>
@@ -270,10 +289,11 @@
                 <div class="logo-box">
                     <a href="{{ url('/') }}" class="logo logo-light text-center">
                         <span class="logo-sm">
-                            <img src="{{ asset('Curehealth.png') }}" alt="" height="22">
+                            <img src="{{ asset('Curehealth.png') }}" alt="">
                         </span>
+                        
                         <span class="logo-lg">
-                            <img src="{{ asset('Curehealth.png') }}" alt="" height="50">
+                            <img src="{{ asset('Curehealth.png') }}" alt="">
                         </span>
                     </a>
                 </div>
@@ -285,17 +305,17 @@
                         </button>
                     </li>
 
-                    <li>
-                        <!-- Mobile menu toggle (Horizontal Layout)-->
-                        <a class="navbar-toggle nav-link" data-toggle="collapse" data-target="#topnav-menu-content">
-                            <div class="lines">
-                                <span></span>
-                                <span></span>
-                                <span></span>
-                            </div>
-                        </a>
-                        <!-- End mobile menu toggle-->
-                    </li>
+                    <!--<li>-->
+                    <!--     Mobile menu toggle (Horizontal Layout)-->
+                    <!--    <a class="navbar-toggle nav-link" data-toggle="collapse" data-target="#topnav-menu-content">-->
+                    <!--        <div class="lines">-->
+                    <!--            <span></span>-->
+                    <!--            <span></span>-->
+                    <!--            <span></span>-->
+                    <!--        </div>-->
+                    <!--    </a>-->
+                    <!--     End mobile menu toggle-->
+                    <!--</li>-->
                 </ul>
                 <div class="clearfix"></div>
             </div>

@@ -85,6 +85,10 @@ class Customer extends Model implements HasMedia
     {
         return $this->belongsTo(Zone::class, 'zone_id');
     }
+    public function usermac()
+    {
+        return $this->belongsTo(UserMac::class, 'user_id','user_id');
+    }
 
     public function area()
     {

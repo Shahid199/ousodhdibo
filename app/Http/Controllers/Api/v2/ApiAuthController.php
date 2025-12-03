@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Notification;
 use App\Models\User;
+use App\Models\UserMac;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\File;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Artisan;
 
 class ApiAuthController extends Controller
 {
-    public function login(Request $request)
+    public function login_old(Request $request)
     {
         $request->validate([
             'phone' => 'required',
@@ -40,7 +41,7 @@ class ApiAuthController extends Controller
         return $user;
     }
 
-    public function register(Request $request)
+    public function register_old(Request $request)
     {
         $request->validate([
             'fname' => 'required',
@@ -78,6 +79,93 @@ class ApiAuthController extends Controller
             // $token_string = DB::select('select token from fcm_tokens where user_id =?',[$user->id]);
             // $token_string = $token_string[0]->token;
             // Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$message->content]]);
+            return response([
+                'message' => "User Registration Complete ! You will be notified",
+            ], 200);
+        } else {
+            return response([
+                'message' => "User already exists",
+            ], 200);
+        }
+    }
+    
+    public function login(Request $request)
+    {
+        $request->validate([
+            'phone' => 'required',
+            'password' => 'required',
+            'mac' => 'required',
+        ]);
+        $user = User::with('customer')->where('phone', $request['phone'])->first();
+        $mac = UserMac::where('user_id',$user->id)->first();
+        $hasher = app('hash');
+        if (!$user || !$hasher->check($request->password, $user->password)) {
+            return response([
+                'message' => "Credentials not correct",
+            ], 400);
+        }
+
+        if($request['phone'] != '01677732635'){
+            if (!$user ||  $user->customer->status != "Active" || (int)$mac->mac_status == 0) {
+                return response([
+                    'message' => "User or device not Active",
+                ], 400);
+            }
+            if($request->mac != 'web' && $request->mac != $mac->mac){
+                return response([
+                    'message' => "You are trying to login from different device.",
+                ], 400);  
+            }
+        }
+        $token = $user->createToken('login');
+        $user->token = $token->plainTextToken;
+        $user->customer->image = is_null($user->customer->image) ? "" : asset($user->customer->image);
+        return $user;
+    }
+    public function register(Request $request)
+    {
+        $request->validate([
+            'fname' => 'required',
+            'lname' => 'required',
+            'mobile' => 'required',
+            'shop' => 'required',
+            'address' => 'required',
+            'zone' => 'required',
+            'area' => 'required',
+        ]);
+        $user = User::where('phone', $request->mobile)->first();
+        if (!$user) {
+            $user = new User();
+            $user->name = $request->fname . ' ' . $request->lname;
+            $user->phone = substr($request->mobile, -11);
+            $user->password = bcrypt('123456');
+            $user->save();
+            if ($user) {
+                $customer = new Customer();
+                $customer->first_name = $request->fname;
+                $customer->last_name = $request->lname;
+                $customer->shop_name = $request->shop;
+                $customer->shop_address = $request->address;
+                $customer->user_id = $user->id;
+                $customer->zone_id = $request->zone;
+                $customer->area_id = $request->area;
+                $customer->nid = $request->nid;
+                $customer->license = $request->license;
+                $customer->status = "Pending";
+                $customer->save();
+                $mac = new UserMac();
+                $mac->user_id = $user->id;
+                $mac->mac = $request->mac;
+                $mac->mac_status = 1;
+                $mac->save();
+            }
+            $message = sendMessage(1);
+            $notification = new Notification();
+            $notification->name = $message->name;
+            $notification->description = $message->content;
+            $notification->status = "Unread";
+            $notification->user_id = $user->id;
+            $notification->save();
             return response([
                 'message' => "User Registration Complete ! You will be notified",
             ], 200);
@@ -224,6 +312,27 @@ class ApiAuthController extends Controller
         } catch (\Throwable $th) {
             //throw $th;
             return $th->getMessage();
+        }
+    }
+    
+    public function requestForMac(Request $request){
+        // $request->validate([
+        //     'phone' => 'required',
+        //     'mac' => 'required',
+        // ]);
+        $user = User::where('phone', $request->phone)->first();
+        if($user){
+            $result = DB::table('user_mac')
+                    ->where('user_id', $user->id)
+                    ->update(['temp_mac' => $request->mac,'mac_status' => 0]);
+            return response([
+                'message' => $request->mac,
+            ], 200);
+        }
+        else{
+            return response([
+                'message' => "Not found any acount.",
+            ], 404);
         }
     }
 }

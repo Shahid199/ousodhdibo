@@ -70,6 +70,7 @@ class SendPushNotification extends Command
                     ],
                     'priority' => 'high'
                 ]);
+            //  $this->info($message);   
             }
 
             $messaging->send($message);

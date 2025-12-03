@@ -147,8 +147,18 @@ class CustomerController extends Controller
             $table->addColumn('register_by_name', function ($row) {
                 return $row->register_by ? $row->register_by->name : 'Registered From App';
             });
-
-            $table->rawColumns(['actions', 'placeholder', 'photo', 'register_by', 'status']);
+            $table->editColumn('usermac', function ($row) {
+                if($row->usermac != null){
+                    if ($row->usermac->mac_status == 1) {
+                        return '<button class="btn btn-xs btn-success status-update" data-status="Active" value="' . $row->usermac->mac_status . '" disabled>Active</button>';
+                    }
+                    else {
+                    $row->usermac->mac_status = 0;
+                    return '<button class="btn btn-xs btn-danger status-update" data-status="Inactive" value="' . $row->usermac->mac_status . '">Inactive</button>';
+                    }
+                }
+            });
+            $table->rawColumns(['actions', 'placeholder', 'photo', 'register_by', 'status','usermac']);
 
             return $table->make(true);
         }
@@ -453,5 +463,15 @@ class CustomerController extends Controller
           DB::table('product_show')
             ->update(['status' => $request->status]);
          return redirect()->route('admin.customers.product_show')->with('success','product Show updated successfully');;
+    }
+    public function updatemacstatus(Request $request)
+    {
+         
+        $city;
+        if($request->status == "Inactive"){
+            $id = DB::select('select * from customers where id = ?',[$request->id]);
+            $city = DB::select('UPDATE user_mac SET mac = temp_mac,mac_status = 1,temp_mac = null WHERE user_id = ?',[$id[0]->user_id]);
+        }
+        return $city;
     }
 }

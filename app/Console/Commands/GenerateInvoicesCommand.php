@@ -202,15 +202,46 @@ class GenerateInvoicesCommand extends Command
                             ->lockForUpdate()
                             ->max('id') ?? 0;
             $nextInvoiceId = $lastInvoiceId + 1;
-            // $this->info(json_decode($nextInvoiceId));
             $invoiceData = [];
             $orderData = [];
+            $productsData = [];
             foreach ($shops as $shop) {
                 $orders = Order::whereBetween('created_at', [$from, $to])
                     ->where('status', 'Accepted')
                     ->where('shop_id', $shop->shop_id)
                     ->pluck('id')
                     ->toArray();
+                $products = OrderProduct::whereIn('order_id', $orders)
+                    ->leftJoin('real_stocks', 'real_stocks.product_id', '=', 'order_products.product_id')
+                    ->select(
+                        'order_products.product_id as products_id',
+                        // SUM QTY
+                        DB::raw('SUM(order_products.quantity) AS total_qty'),
+                        // SINGLE VALUES (same for all rows)
+                        DB::raw('MAX(order_products.mrp) AS mrp'),
+                        DB::raw('MAX(order_products.discount) AS discount'),
+                        DB::raw('MAX(order_products.sale_price) AS sale_price'),
+                        DB::raw('MAX(real_stocks.unit_price) AS purchase_price'),
+                        // DISCOUNT AMOUNT PER UNIT
+                        DB::raw('(MAX(order_products.mrp) - MAX(order_products.sale_price)) AS discount_amount'),
+                        // TOTAL PURCHASE VALUE
+                        DB::raw('(SUM(order_products.quantity) * MAX(real_stocks.unit_price)) AS total_purchase'),
+                        // TOTAL ORDER VALUE (TOTAL SALE)
+                        DB::raw('(SUM(order_products.quantity) * MAX(order_products.sale_price)) AS total_sale'),
+                        // TOTAL DISCOUNT VALUE
+                        DB::raw('(SUM(order_products.quantity) * (MAX(order_products.mrp) - MAX(order_products.sale_price))) AS total_discount'),
+                        // TOTAL MRP VALUE
+                        DB::raw('(SUM(order_products.quantity) * MAX(order_products.mrp)) AS total_mrp')
+                    )
+                    ->groupBy('order_products.product_id')
+                    ->get();
+                $totals = [
+                    'total_purchase'  => $products->sum('total_purchase'),
+                    'total_sale'      => $products->sum('total_sale'),
+                    'total_mrp'       => $products->sum('total_mrp'),
+                    'total_discount'  => $products->sum('total_discount'),
+                    'total_qty'       => $products->sum('total_qty'),
+                ];
                 $delvId = Customer::with('zone')->where('user_id', $shop->shop_id)->first()->zone->delivery_man_id ?? 1;
                 $orderProducts = OrderProduct::whereIn('order_id', $orders)
                             ->selectRaw('
@@ -220,38 +251,49 @@ class GenerateInvoicesCommand extends Command
                             ->first();
                 $totalQuantity = $orderProducts->total_quantity ?? 0;
                 $orderAmount = $orderProducts->order_amount ?? 0;
-                $totalAmount = ($orderAmount - floor($orderAmount)) <= 0.50
-                    ? floor($orderAmount)
-                    : ceil($orderAmount);
-                // $this->info(json_encode($orders));
+                $totalAmount = ($totals['total_sale'] - floor($totals['total_sale'])) <= 0.50
+                    ? floor($totals['total_sale'])
+                    : ceil($totals['total_sale']);
                 $invoiceData[] = [
-                    'id'             => $nextInvoiceId,
-                    'date'           => date('Y-m-d'),
-                    'shop_id'        => $shop->shop_id,
-                    'total_quantity' => $totalQuantity,
-                    'total_amount'   => $totalAmount,
-                    'short_amount'   => 0,
-                    'order_amount'   => $orderAmount,
-                    'return_amount'  => 0,
+                    'id' => $nextInvoiceId,
+                    'date' => date('Y-m-d'),
+                    'shop_id' => $shop->shop_id,
+                    'total_quantity' => $totals['total_qty'],
+                    'total_mrp' => $totals['total_mrp'],
+                    'total_discount_amount' => $totals['total_discount'],
+                    'total_amount'  => $totals['total_sale'],
+                    'order_amount'   => $totals['total_sale'],
+                    'delivered_amount_after_discount'   => $totals['total_sale'],
+                    'delivered_amount_after_round' => $totalAmount, 
                     'shop_orders'    => json_encode($orders),
                     'status'         => 'Pending',
-                    'delivery_man_id'=> $delvId,
-                    'created_at'     => now(),
-                    'updated_at'     => now(),
+                    'delivery_man_id'=> $delvId
                 ];
-                
+                foreach ($products as $product) {
+                    $productsData[] = [
+                        'invoice_id' => $nextInvoiceId,
+                        'product_id'   => $product->products_id,
+                        'total_quantity' =>$product->total_qty,
+                        'delivered_quantity' =>$product->total_qty,
+                        'purchase_price' => $product->purchase_price,
+                        'mrp' => $product->mrp,
+                        'discount' => $product->discount,
+                        'discount_amount' => $product->discount_amount,
+                        'sale_price' => $product->sale_price,
+                        'total_ordered' => $product->total_sale,
+                    ];
+                }
                 foreach ($orders as $order) {
                     $orderData[] = [
                         'invoice_id' => $nextInvoiceId,
                         'order_id'   => $order
                     ];
                 }
-                // $this->info(json_encode($orderData));
                 $nextInvoiceId++;
-                // $this->info(json_encode($nextInvoiceId));
             }
             DB::table('invoices')->insert($invoiceData);
             DB::table('invoice_order')->insert($orderData);
+            DB::table('invoice_products')->insert($productsData);
             DB::commit();
             $this->info("Invoices generated successfully.");
         } catch (\Throwable $th) {

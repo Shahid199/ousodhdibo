@@ -30,6 +30,7 @@
                     <th>
                         {{ trans('cruds.supplier.fields.contact_person_address') }}
                     </th>
+                    <th>opening_balance</th>
                     <th>{{ trans('cruds.supplier.fields.status') }}</th>
                     <th>
                         &nbsp;
@@ -125,6 +126,7 @@
                 { data: 'phone', name: 'phone' },
                 { data: 'contact_person', name: 'contact_person' },
                 { data: 'contact_person_address', name: 'contact_person_address' },
+                { data: 'opening_balance', name: 'opening_balance'},
                 { data: 'status', name: 'status'},
                 {data: 'actions', name: '{{ trans('global.actions') }}'}
             ],

@@ -568,5 +568,135 @@ class AjaxController extends Controller
             ];
         });
     }
+    
+    public function sales_return_id(Request $request)
+    {
+        $query = Invoice::where('status', 'On The Way'); // status filter always applied
+
+        if ($request->filled('q')) {   // checks if q exists AND not empty
+            $query->where('id', 'like', '%' . $request->q . '%');
+        }
+    
+        return $query->get()->map(function($item) {
+            return [
+                "id" => $item->id,
+                "text" => $item->id,
+            ];
+        });
+    }
+    
+    public function short_invoice_id(Request $request)
+    {
+        $query = Invoice::where('status', 'Pending'); // status filter always applied
+
+        if ($request->filled('q')) {   // checks if q exists AND not empty
+            $query->where('id', 'like', '%' . $request->q . '%');
+        }
+    
+        return $query->get()->map(function($item) {
+            return [
+                "id" => $item->id,
+                "text" => $item->id,
+            ];
+        });
+    }
+    
+    public function invoice_product(Request $request){
+        $invoice_id = $request->invoice_id;
+        
+        $product = DB::table('invoice_products')
+                ->join('products', 'products.id', '=', 'invoice_products.product_id')
+                ->leftJoin('product_forms', 'product_forms.id', '=', 'products.product_forms_id')
+                ->leftJoin('manufacturing_companies', 'manufacturing_companies.id', '=', 'products.manufacturing_company_id')
+                ->where('invoice_products.invoice_id', $invoice_id)
+                ->select(
+                    'invoice_products.*',
+                    'products.commercial_name',
+                    'products.box_size',
+                    'products.unit_type',
+                    'products.mrp',
+                    'products.discount',
+                    'products.sale_price',
+                    'product_forms.name as form_name',
+                    'manufacturing_companies.name as company_name'
+                )
+                ->get();
+        foreach ($product as $p) {
+            $p->rq = 0;
+        }
+        $invoice_ret_prod = collect();
+        $invoice_return_ids = DB::table('invoice_return')->where('invoice_id','=',$invoice_id)->pluck('id')->toArray();
+        if(!empty($invoice_return_ids)){
+            $invoice_ret_prod = DB::table('invoice_return_product')->whereIn('invoice_return_id',$invoice_return_ids)->get();
+        }
+        if($invoice_ret_prod){
+            $invoice_ret_prod = $invoice_ret_prod->groupBy('product_id')->map(function ($items) {
+                return $items->sum('return_qty');
+            });
+        }
+        return $product->map(function ($item) use ($invoice_ret_prod) {
+            $rq = $invoice_ret_prod[$item->product_id] ?? 0;
+            return [
+                "invoice_id" => $item->invoice_id,
+                "product_id" => $item->product_id,
+                "product_name" => $item->commercial_name,
+                "total_qty" => $item->total_quantity,
+                "sale_price" => $item->sale_price,
+                "product_form" => $item->form_name,
+                "product_company" => $item->company_name,
+                "return_qty" => $item->return_quantity,
+                "short_qty" => $item->short_quantity
+            ];
+        });
+    }
+    
+    public function short_invoice_product(Request $request){
+        $invoice_id = $request->invoice_id;
+        
+        $product = DB::table('invoice_products')
+                ->join('products', 'products.id', '=', 'invoice_products.product_id')
+                ->leftJoin('product_forms', 'product_forms.id', '=', 'products.product_forms_id')
+                ->leftJoin('manufacturing_companies', 'manufacturing_companies.id', '=', 'products.manufacturing_company_id')
+                ->where('invoice_products.invoice_id', $invoice_id)
+                ->select(
+                    'invoice_products.*',
+                    'products.commercial_name',
+                    'products.box_size',
+                    'products.unit_type',
+                    'products.mrp',
+                    'products.discount',
+                    'products.sale_price',
+                    'product_forms.name as form_name',
+                    'manufacturing_companies.name as company_name'
+                )
+                ->get();
+        foreach ($product as $p) {
+            $p->rq = 0;
+        }
+        $invoice_ret_prod = collect();
+        $invoice_return_ids = DB::table('invoice_short')->where('invoice_id','=',$invoice_id)->pluck('id')->toArray();
+        if(!empty($invoice_return_ids)){
+            $invoice_ret_prod = DB::table('invoice_short_product')->whereIn('invoice_short_id',$invoice_return_ids)->get();
+        }
+        if($invoice_ret_prod){
+            $invoice_ret_prod = $invoice_ret_prod->groupBy('product_id')->map(function ($items) {
+                return $items->sum('short_qty');
+            });
+        }
+        return $product->map(function ($item) use ($invoice_ret_prod) {
+            $rq = $invoice_ret_prod[$item->product_id] ?? 0;
+            return [
+                "invoice_id" => $item->invoice_id,
+                "product_id" => $item->product_id,
+                "product_name" => $item->commercial_name,
+                "total_qty" => $item->total_quantity,
+                "sale_price" => $item->sale_price,
+                "product_form" => $item->form_name,
+                "product_company" => $item->company_name,
+                "return_qty" => $item->return_quantity,
+                "short_qty" => $item->short_quantity
+            ];
+        });
+    }
 
 }

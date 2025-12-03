@@ -51,6 +51,9 @@ class SupplierController extends Controller
             $table->editColumn('phone', function ($row) {
                 return $row->phone ? $row->phone : '';
             });
+            $table->editColumn('opening_balance', function ($row) {
+                return $row->opening_balance ? $row->opening_balance : '';
+            });
             $table->editColumn('contact_person', function ($row) {
                 return $row->contact_person ? $row->contact_person : '';
             });

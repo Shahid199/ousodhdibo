@@ -38,16 +38,16 @@
                 <div class="col-lg-10 col-md-12 flex-row mediaOnly">
                     <form action="{{ route('admin.reports.product_ledger') }}" method="GET" class="form-inline"
                         id="filterForm">
-                        <div class="col-md-2 justify-content-end align-items-center flex-row dropdown">
-                            <button class="btn btn-danger btn-sm dropdown-toggle dropbtn">Product List</button>
-                            <div id="myDropdown" class="dropdown-menu dropdown-content">
-                                <input class="dropdown-item btn-sm sticky-first" type="text" placeholder="Search.." id="myInput" value="">
-                                @foreach ($products as $t_head)
-                                    <a class="dropdown-item btn-sm btn-change-status dropdown-item btn-sm btn-assign-delivery-man" data-id="{{ $t_head->pid }}" href="#">{{ $t_head->product_name }}</a>
-                                @endforeach
+                            <div class="col-md-2 justify-content-end align-items-center flex-row dropdown">
+                                <button class="btn btn-danger btn-sm dropdown-toggle dropbtn">Product List</button>
+                                <div id="myDropdown" class="dropdown-menu dropdown-content">
+                                    <input class="dropdown-item btn-sm sticky-first" type="text" placeholder="Search.." id="myInput" value="">
+                                    @foreach ($products as $t_head)
+                                        <a class="dropdown-item btn-sm btn-change-status dropdown-item btn-sm btn-assign-delivery-man" data-id="{{ $t_head->pid }}" href="#">{{ $t_head->product_name }}</a>
+                                    @endforeach
+                                </div>
                             </div>
-                        </div> 
-                            <input name="product_id" class="form-control" type="text" placeholder="product_id" id="dataInput" value="{{$query['product_id']  ?? 0}}" required>
+                            <input name="product_id" class="form-control" type="text" placeholder="product_id" id="dataInput" value="{{$query['product_id']  ?? 0}}" required                        </div>
                             <input type="date" class="form-control" name="start_date" value="{{ $query['start_date'] ?? null }}">
                             <input type="date" class="form-control" name="end_date" value="{{ $query['end_date'] ?? null }}">
                             <button type="submit" class="mx-md-1  py-1 btn btn-secondary">

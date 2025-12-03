@@ -101,11 +101,20 @@ class TopListController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function show($id)
+    public function show_old($id)
     {
         $toplist = TopList::with('delivery')->where('id',$id)->first();
         $toplistinvoice = TopListInvoice::with('customer','invoice')->groupBy('shop_id')->selectRaw('*,sum(total) as total')->where('top_list_id',$id)->get();
          //dd($toplistinvoice);
+        return view('admin.toplist.print', compact('toplistinvoice','toplist'));
+    }
+    
+    public function show($id)
+    {
+        $toplist = TopList::with('delivery')->where('id',$id)->first();
+        $toplistinvoice = TopListInvoice::with('customer','invoice')->groupBy('shop_id')->selectRaw('*,sum(total) as total')->where('top_list_id',$id)->get();
+        // $toplistinvoice = TopListInvoice::with('customer','invoice')->groupBy('shop_id')->selectRaw('*,sum(total) as total')->where('top_list_id',$id)->get();
+        // dd($toplistinvoice);
         return view('admin.toplist.print', compact('toplistinvoice','toplist'));
     }
 

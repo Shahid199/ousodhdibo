@@ -1,8 +1,10 @@
-@can($viewGate)
-    <a class="btn btn-xs btn-primary" href="{{ route('admin.' . $crudRoutePart . '.show', $row->id) }}">
-        <i class="fa fa-eye"></i>
-    </a>
-@endcan
+@if(isset($viewGate) && $viewGate)
+    @can($viewGate)
+        <a class="btn btn-xs btn-primary" href="{{ route('admin.' . $crudRoutePart . '.show', $row->id) }}">
+            <i class="fa fa-eye"></i>
+        </a>
+    @endcan
+@endif
 @can($editGate)
     <a class="btn btn-xs btn-info" href="{{ route('admin.' . $crudRoutePart . '.edit', $row->id) }}">
         <i class="fa fa-pencil-alt"></i>

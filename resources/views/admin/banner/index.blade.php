@@ -29,6 +29,12 @@
                         {{ trans('cruds.banner.fields.name') }}
                     </th>
                     <th>
+                       Product ID
+                    </th>
+                    <th>
+                        Has Button
+                    </th>
+                    <th>
                         {{ trans('cruds.banner.fields.photo') }}
                     </th>
                     <th>
@@ -88,6 +94,8 @@
             columns: [{ data: 'placeholder', name: 'placeholder' },
                 { data: 'id', name: 'id'},
                 { data: 'name', name: 'name' },
+                { data: 'product_id', name: 'product_id' },
+                { data: 'has_button', name: 'has_button' },
                 { data: 'photo', name: 'photo', sortable:false, searchable:false},
                 { data: 'status', name: 'status'},
                 {data: 'actions', name: '{{ trans('global.actions') }}'}

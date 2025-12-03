@@ -53,7 +53,13 @@
                     <span class="text-danger">{{ $errors->first('bin') }}</span>
                 @endif
             </div>
-            
+            <div class="form-group">
+                <label for="opening_balance" class="required" >Opening Balance</label>
+                <input class="form-control {{ $errors->has('opening_balance') ? 'is-invalid' : '' }}" type="text" name="opening_balance" id="opening_balance" value="{{ old('opening_balance', $supplier->opening_balance) }}" required>
+                @if($errors->has('opening_balance'))
+                    <span class="text-danger">{{ $errors->first('opening_balance') }}</span>
+                @endif
+            </div>
 
             <div class="form-group">
                 <label class="required">{{ trans('cruds.supplier.fields.status') }}</label>

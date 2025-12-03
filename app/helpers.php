@@ -92,6 +92,18 @@ if (!function_exists('reduce_stock')) {
         }
     }
 }
+// if (!function_exists('revert_stock')) {
+//     function revert_stock($order)
+//     {
+//         $orderProducts = \App\Models\OrderProduct::where('order_id', $order->id)->get();
+//         $stocks = \App\Models\Stock::whereIn('product_id', $orderProducts->pluck('product_id')->toArray())->get();
+//         foreach ($orderProducts as $orderProduct) {
+//             $stock =  $stocks->where('product_id', $orderProduct->product_id)->first();
+//             $stock->quantity = $stock->quantity + $orderProduct->quantity;
+//             $stock->save();
+//         }
+//     }
+// }
 if (!function_exists('revert_stock')) {
     function revert_stock($order)
     {
@@ -99,11 +111,23 @@ if (!function_exists('revert_stock')) {
         $stocks = \App\Models\Stock::whereIn('product_id', $orderProducts->pluck('product_id')->toArray())->get();
         foreach ($orderProducts as $orderProduct) {
             $stock =  $stocks->where('product_id', $orderProduct->product_id)->first();
-            $stock->quantity = $stock->quantity + $orderProduct->quantity;
+            if($orderProduct->in_pre_order == 0){
+                if($stock->quantity > 0){
+                    $stock->quantity = $stock->quantity + $orderProduct->quantity;
+                }
+                else{
+                    $stock->quantity = $orderProduct->quantity;
+                }
+            }else{
+                if($stock->quantity < 0){
+                    $stock->quantity = $stock->quantity + $orderProduct->quantity;
+                }
+            }
             $stock->save();
         }
     }
 }
+
 if (!function_exists('allowed_status')) {
     /**
      * Check whether status change is allowed
