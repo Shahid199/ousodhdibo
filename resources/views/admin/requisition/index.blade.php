@@ -15,18 +15,7 @@
                     <div class="col-md-6 d-flex justify-content-end align-items-center flex-row">
                         <form action="{{ route('admin.requisition.generateRequisition') }}" method="post" class="form-inline">
                             @csrf
-                            <div class="d-inline-flex mr-2">
-                                <label class="label mr-2">From: </label><input type="date" name="from"
-                                    value="" required
-                                    class="form-control form-control-sm">
-                            </div>
-                            <div class="d-inline-flex">
-                                <label class="label mr-2">To: </label><input type="date" name="to" value="{{ date('Y-m-d') }}"
-                                    required
-                                    class="form-control form-control-sm">
-                            </div>
-                            <button class="btn btn-success float-right btn-sm ml-2"><i
-                                    class="fas fa-spinner fa-spin"></i> Generate Requisition</button>
+                            <button class="btn btn-success float-right btn-sm ml-2">Generate Requisition</button>
                         </form>
                     </div>
                 @endcan
@@ -109,11 +98,12 @@
                     {
                         data: 'date',
                         title: 'Date',
-                        width:'100px'
+                        width:'50px'
                     },
                     {
                         data: 'order_ids',
                         title: 'Orders ID',
+                        width:'50px',
                         render: function(data) {
                             try {
                                 let ids = JSON.parse(data);
@@ -131,7 +121,7 @@
                     {
                         data: 'action',
                         title: 'Action',
-                        width: '25%'
+                        width: '30%'
                     },
                 ],
                 orderCellsTop: true,
@@ -139,7 +129,12 @@
                 pageLength: 100,
             };
             let table = $('.datatable-Requisition').DataTable(dtOverrideGlobals);
-            $('a[data-toggle="tab"]').on('shown.bs.tab click', function(e) {
+            // $('a[data-toggle="tab"]').on('shown.bs.tab click', function(e) {
+            //     $($.fn.dataTable.tables(true)).DataTable()
+            //         .columns.adjust();
+            // });
+            
+            $('.button-menu-mobile').on('click', function(e) {
                 $($.fn.dataTable.tables(true)).DataTable()
                     .columns.adjust();
             });

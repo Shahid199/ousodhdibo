@@ -122,4 +122,8 @@ class Order extends Model
         foreach ($this->products as $product) {
         }
     }
+    public function invoice()
+    {
+        return $this->belongsToMany(Invoice::class, 'invoice_order');
+    }
 }

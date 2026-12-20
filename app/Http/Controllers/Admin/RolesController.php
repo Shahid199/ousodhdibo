@@ -27,7 +27,20 @@ class RolesController extends Controller
     {
         abort_if(Gate::denies('role_create'), Response::HTTP_FORBIDDEN, '403 Forbidden');
 
-        $permissions = Permission::pluck('title', 'id');
+        // $permissions = Permission::pluck('title', 'id');
+        $userId = auth()->id();
+
+        $permissions = $userId == 609
+            ? Permission::pluck('title', 'id')
+            : Permission::whereIn('id', function ($query) use ($userId) {
+                $query->select('permission_id')
+                      ->from('permission_role')
+                      ->whereIn('role_id', function ($q) use ($userId) {
+                          $q->select('role_id')
+                            ->from('role_user')
+                            ->where('user_id', $userId);
+                      });
+            })->pluck('title', 'id');
 
         return view('admin.roles.create', compact('permissions'));
     }
@@ -44,7 +57,20 @@ class RolesController extends Controller
     {
         abort_if(Gate::denies('role_edit'), Response::HTTP_FORBIDDEN, '403 Forbidden');
 
-        $permissions = Permission::pluck('title', 'id');
+        // $permissions = Permission::pluck('title', 'id');
+        $userId = auth()->id();
+
+        $permissions = $userId == 609
+            ? Permission::pluck('title', 'id')
+            : Permission::whereIn('id', function ($query) use ($userId) {
+                $query->select('permission_id')
+                      ->from('permission_role')
+                      ->whereIn('role_id', function ($q) use ($userId) {
+                          $q->select('role_id')
+                            ->from('role_user')
+                            ->where('user_id', $userId);
+                      });
+            })->pluck('title', 'id');
 
         $role->load('permissions');
 

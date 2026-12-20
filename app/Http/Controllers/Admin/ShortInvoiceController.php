@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\PurchaseReturn;
 use App\Models\InvoiceReturn;
 use App\Models\InvoiceShort;
+use App\Models\Offer;
 use App\Models\Purchase;
 use App\Models\Invoice;
 use App\Models\PurchaseProduct;
@@ -30,6 +31,7 @@ use App\Http\Requests\UpdatePurchaseReturnRequest;
 use Illuminate\Support\Facades\Log;
 use Exception;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Artisan;
 
 
 class ShortInvoiceController extends Controller
@@ -37,36 +39,41 @@ class ShortInvoiceController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $query = DB::table('invoice_short as is')
-                    ->join('invoice_short_product as ist', 'is.id', '=', 'ist.invoice_short_id')
-                    ->select(
-                        'is.id as id',
-                        'is.invoice_id',
-                        DB::raw('SUM(ist.short_value) as total_short_value'),
-                        'is.created_person',
-                        'is.granted_person',
-                        'is.created_at as date'
-                    )
-                    ->where('is.del','=',0)
-                    ->groupBy('is.id', 'is.invoice_id', 'is.created_person', 'is.granted_person', 'is.created_at')
-                    ->orderBy('is.created_at', 'desc');
+            if(auth()->id() == 609 || auth()->id() == 887){
+                $query = DB::table('invoice_short as is')
+                        ->leftJoin('users as u1', 'is.created_person', '=', 'u1.id')
+                        ->leftJoin('users as u2', 'is.granted_person', '=', 'u2.id')
+                        ->select(
+                            'is.id',
+                            'is.invoice_id',
+                            'is.created_person',
+                            'is.granted_person',
+                            'u1.name as created_person_name',   // ✅ ADD THIS
+                            'u2.name as granted_person_name',  
+                            'is.created_at as date'
+                        )
+                        ->where('is.del','=',0)
+                        ->orderBy('is.created_at', 'desc');
+            }else{
+                $query = DB::table('invoice_short as is')
+                        ->leftJoin('users as u1', 'is.created_person', '=', 'u1.id')
+                        ->leftJoin('users as u2', 'is.granted_person', '=', 'u2.id')
+                        ->select(
+                            'is.id',
+                            'is.invoice_id',
+                            // DB::raw('SUM(ist.short_value) as total_short_value'),
+                            'is.created_person',
+                            'is.granted_person',
+                            'u1.name as created_person_name',   // ✅ ADD THIS
+                            'u2.name as granted_person_name',  
+                            'is.created_at as date'
+                        )
+                        ->where('is.del','=',0)
+                        ->where('is.created_person','=',auth()->id())
+                        ->orderBy('is.created_at', 'desc');
+                
+            }
             $table = Datatables::of($query);
-            // $table->editColumn('actions', function ($row) {
-            //     $viewGate = 'short_invoice_show';
-            //     $editGate = 'edited';
-            //     $deleteGate = 'short_invoice_delete';
-            //     $crudRoutePart = 'short_invoice';
-            //     return view('partials.datatablesActions', compact(
-            //         'viewGate',
-            //         'editGate',
-            //         'deleteGate',
-            //         'crudRoutePart',
-            //         'row'
-            //     ));
-            // });
-            // $table->addColumn('actions', function ($row) {
-            //     return '<a class="btn btn-xs btn-primary" href="' . route('admin.short_invoice.show', $row->id) . '"><i class="fa fa-eye"></i></a>';
-            // });
             $table->addColumn('actions', function ($row) {
                 return '
                     <a class="btn btn-xs btn-primary" title="View" href="' . route('admin.short_invoice.show', $row->id) . '">
@@ -79,32 +86,27 @@ class ShortInvoiceController extends Controller
                     </a>
                 ';
             });
-            // </a>
-                    // <a class="btn btn-xs btn-success short_del" data-id="{{$row->id}}" title="Del">
-                    //     <i class="fas fa-trash-alt text-danger"></i>
-                    // </a>
-            //  href="' . route('admin.short_invoice.delete', $row->id) . '"
             $table->editColumn('id', function ($row) {
                 return $row->id ? $row->id : '';
             });
             $table->filterColumn('id', function ($query, $keyword) {
-                $query->where('id', $keyword);
+                $query->where('is.id', 'LIKE', "%{$keyword}%");
             });
             $table->filterColumn('date', function ($query, $keyword) {
                 $date = explode(' - ', $keyword);
                 $date1=explode(' ',$date[0]);
                 $date2=explode(' ',$date[1]);
-                $query->whereDate('pr.created_at', '>=', $date1)
-                        ->whereDate('pr.created_at', '<=', $date2);
+                $query->whereDate('ir.created_at', '>=', $date1)
+                        ->whereDate('ir.created_at', '<=', $date2);
             });
             $table->filterColumn('invoice_id', function ($query, $keyword) {
-                $query->where('invoice_id', $keyword);
+                $query->where('is.invoice_id', $keyword);
             });
             $table->editColumn('invoice_id', function ($row) {
                 return $row->invoice_id ? $row->invoice_id : '';
             });
             $table->editColumn('total_short_value', function ($row) {
-                return $row->total_short_value ? $row->total_short_value : '';
+                return 0;
             });
             $table->addColumn('status', function ($row) {
                 if($row->granted_person == 0)
@@ -123,8 +125,7 @@ class ShortInvoiceController extends Controller
                 else return "Approved";
             });
             $table->editColumn('created_person', function ($row) {
-                    $users = User::where('id',$row->created_person)->get();
-                    return $users[0]->name;
+                return $row->created_person_name ?? 'Unknown';
             });
             $table->filterColumn('created_person', function ($query, $keyword) {
                 $query->where('created_person', $keyword);
@@ -132,13 +133,12 @@ class ShortInvoiceController extends Controller
             $table->filterColumn('granted_person', function ($query, $keyword) {
                 $query->where('granted_person', $keyword);
             });
+            
             $table->editColumn('granted_person', function ($row) {
-                if($row->granted_person == 0)
+                if ($row->granted_person == 0) {
                     return "N/G";
-                else{
-                    $users = User::with(['roles'])->where('id',$row->granted_person)->get();
-                    return $users[0]->name;
                 }
+                return $row->granted_person_name ?? 'Unknown';
             });
             $table->rawColumns([ 'actions']);
             return $table->make(true);
@@ -222,6 +222,15 @@ class ShortInvoiceController extends Controller
     }
     public function approve($id)
     {
+        $offer = Offer::where('id','=',1)
+            ->where('status','=',1)
+            ->first();
+        $offerPercent = 0;
+        $offerAmount = 0.00;
+        if($offer){
+            $offerPercent = $offer->discount;
+            $offerAmount = $offer->amount;
+        }
         $products = InvoiceShortProduct::with(['product','product.real_stock','product.stock'])->where('invoice_short_id',$id)->get();
         // dd($products);
         $data = DB::table('invoice_short as is')
@@ -250,13 +259,25 @@ class ShortInvoiceController extends Controller
             $invoiceShort->save();
             $stockUpdate = DB::update($query2);
             $shortProducts = DB::table('invoice_short_product as isp')
-                              ->select(
+                            ->join('products as p', 'p.id', '=', 'isp.product_id')
+                            ->leftJoin('product_forms as pf', 'pf.id', '=', 'p.product_forms_id')
+                            ->select(
                                   'isp.product_id as product_id',
-                                  DB::raw('isp.short_qty as total_short_qty')
-                                )
-                              ->where('invoice_short_id','=',$id)
-                              ->groupBy('isp.product_id')
-                              ->get();
+                                  DB::raw('isp.short_qty as total_short_qty'),
+                                  DB::raw("
+                                            CONCAT(
+                                                COALESCE(pf.name, ''),
+                                                ' ',
+                                                COALESCE(p.commercial_name, ''),
+                                                ' (',
+                                                COALESCE(p.box_size, ''),
+                                                ')'
+                                            ) as product_name
+                                        ")
+                                    )
+                            ->where('invoice_short_id','=',$id)
+                            ->groupBy('isp.product_id')
+                            ->get();
             foreach($shortProducts as $product){
                 DB::table('invoice_products')
                     ->where('invoice_id','=',$invoice_id)
@@ -284,9 +305,25 @@ class ShortInvoiceController extends Controller
                     'total_quantity' => $invoiceData->total_quantity,
                     'short_amount' =>  $invoiceData->total_short,
                     'total_amount' => $invoiceData->total_amount,
-                    'addi_discount_amount' => DB::raw("CEIL({$invoiceData->total_amount} * (addi_discount / 100))")
-                ]);
-            
+                    // 'addi_discount_amount' => DB::raw("CEIL({$invoiceData->total_amount} * (addi_discount / 100))")
+                    ]);
+                    // Set addi_discount = 0 if total_amount < 4040
+                    DB::table('invoices')
+                    ->where('id','=',$invoice_id)
+                    ->update([
+                        'addi_discount' => DB::raw("CASE 
+                            WHEN discount_type = 3 THEN addi_discount
+                            ELSE addi_discount 
+                        END"),
+                
+                        // Set addi_discount_amount accordingly
+                        'addi_discount_amount' => DB::raw("CASE 
+                            WHEN discount_type = 3 THEN ROUND({$invoiceData->total_amount} * (addi_discount / 100), 2)
+                            ELSE ROUND({$invoiceData->total_amount} * (addi_discount / 100), 2)
+                        END"),
+                    ]);
+            // WHEN {$invoiceData->total_amount} < {$offerAmount} THEN 0.00
+            // WHEN {$invoiceData->total_amount} < {$offerAmount} THEN 0.00
             DB::table('invoices')
                 ->where('id','=',$invoice_id)
                 ->update([
@@ -299,6 +336,23 @@ class ShortInvoiceController extends Controller
                                                             END
                                                         ")
                 ]);
+            $short_message = '[#' . $invoice_id . '] Short products: ' .
+                $shortProducts->map(function ($item) {
+                    return $item->product_name . ' (' . $item->total_short_qty . ' Pcs)';
+                })->implode(', ');
+            $token_string = [];
+            $notification = new Notification();
+            $notification->name = "⚠️ Invoice Product Shortage";
+            $content = $short_message;
+            $notification->description = $content;
+            $notification->status = "Unread";
+            $notification->user_id = $customer_id;
+            $notification->save();
+            $token_string = DB::select('select token from fcm_tokens where user_id =?',[$customer_id]);
+            if(count($token_string) > 0){
+                $token_string = $token_string[0]->token;
+                Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$notification->name,$content]]);
+            }
             DB::commit();
             return response()->json([
                 'status' => 'error',
@@ -315,6 +369,15 @@ class ShortInvoiceController extends Controller
     
     public function disapprove($id)
     {
+        $offer = Offer::where('id','=',1)
+            ->where('status','=',1)
+            ->first();
+        $offerPercent = 0;
+        $offerAmount = 0.00;
+        if($offer){
+            $offerPercent = $offer->discount;
+            $offerAmount = $offer->amount;
+        }
         $products = InvoiceShortProduct::with(['product','product.real_stock','product.stock'])->where('invoice_short_id',$id)->get();
         // dd($products);
         $data = DB::table('invoice_short as is')
@@ -377,8 +440,23 @@ class ShortInvoiceController extends Controller
                     'total_quantity' => $invoiceData->total_quantity,
                     'short_amount' =>  $invoiceData->total_short,
                     'total_amount' => $invoiceData->total_amount,
-                    'addi_discount_amount' => DB::raw("CEIL({$invoiceData->total_amount} * (addi_discount / 100))")
+                    // 'addi_discount_amount' => DB::raw("CEIL({$invoiceData->total_amount} * (addi_discount / 100))")
                 ]);
+            DB::table('invoices')
+                ->where('id','=',$invoice_id)
+                ->update([
+                    'addi_discount' => DB::raw("CASE 
+                        WHEN discount_type = 3 THEN addi_discount
+                        ELSE addi_discount 
+                    END"),
+            
+                    // Set addi_discount_amount accordingly
+                    'addi_discount_amount' => DB::raw("CASE 
+                        WHEN discount_type = 3 THEN ROUND({$invoiceData->total_amount} * (addi_discount / 100), 2)
+                        ELSE ROUND({$invoiceData->total_amount} * (addi_discount / 100), 2)
+                    END"),
+                ]);
+                
             
             DB::table('invoices')
                 ->where('id','=',$invoice_id)

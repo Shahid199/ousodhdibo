@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\User;
+use App\Models\Offer;
 use App\Models\DeliveryMan;
 use App\Models\Invoice;
 use App\Models\Notification;
@@ -22,6 +23,7 @@ use Yajra\DataTables\Facades\DataTables;
 use Illuminate\Support\Facades\Artisan;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Gate;
 
 class InvoiceController extends Controller
 {
@@ -35,7 +37,12 @@ class InvoiceController extends Controller
         // abort_if(Gate::denies('invoice_show'), Response::HTTP_FORBIDDEN, '403 Forbidden');
         $today = date('Y-m-d');
         if ($request->ajax()) {
-            $query = Invoice::with('orders', 'customer', 'customer.customer', 'customer.customer.media', 'delivery', 'delivery.media')->latest('id')->select(sprintf('%s.*', (new Invoice())->table));
+            $query = Invoice::with('orders', 'customer', 'customer.customer', 'customer.customer.media', 'delivery', 'delivery.media')
+                        // ->leftJoin('customers', 'customers.id', '=', 'invoices.shop_id')
+                        ->orderByDesc('date')
+                        ->orderBy('shop_id')
+                        ->latest('id')
+                        ->select(sprintf('%s.*', (new Invoice())->table));
 
             $table = Datatables::of($query);
 
@@ -56,8 +63,23 @@ class InvoiceController extends Controller
             $table->filterColumn('invoice', function ($query, $keyword) {
                 $query->where('id', 'like', '%' . $keyword . '%');
             });
+            // $table->editColumn('invoice', function ($row) {
+            //     return '<a class="btn btn-xs btn-primary" href="' . route('admin.invoice.show', $row->id) . '">' . $row->id . '</a>';
+            // });
+            
             $table->editColumn('invoice', function ($row) {
-                return '<a class="btn btn-xs btn-primary" href="' . route('admin.invoice.show', $row->id) . '">' . $row->id . '</a>';
+                $links = [];
+            
+                // Always show View link
+                $links[] = '<a class="btn btn-xs btn-primary" href="' . route('admin.invoice.show', $row->id) . '">' . $row->id . '</a>';
+            
+                // Conditionally show Edit link
+                if (Gate::allows('invoice_data_edit')) {
+                    $links[] = '<a class="btn btn-xs btn-warning" href="' . route('admin.invoice.invoice_edit', $row->id) . '">Edit</a>';
+                }
+            
+                // Join links with a space
+                return implode(' ', $links);
             });
 
             $table->editColumn('status', function ($row) {
@@ -74,6 +96,10 @@ class InvoiceController extends Controller
 
             $table->editColumn('total_amount', function ($row) {
                 return number_format($row->total_amount, 2, '.', '');
+            });
+            
+            $table->filterColumn('total_amount', function ($query, $keyword) {
+                $query->where('total_amount', '>=', "{$keyword}");
             });
 
             // $table->editColumn('orders', function ($row) {
@@ -107,10 +133,24 @@ class InvoiceController extends Controller
                     });
                 });
             });
+            
+            $table->filterColumn('area', function ($query, $keyword) {
+                $query->whereHas('customer', function (Builder $query) use ($keyword) {
+                    $query->whereHas('customer', function (Builder $query) use ($keyword) {
+                        $query->where('area_id', $keyword);
+                    });
+                });
+            });
 
 
             $table->addColumn('zone', function ($row) {
                 return $row->customer->customer->zone ? $row->customer->customer->zone->zone_name : "";
+                // return optional(optional(optional($row->customer)->customer)->zone)->zone_name ?? 'N/A';
+            });
+            
+            $table->addColumn('area', function ($row) {
+                return $row->customer->customer->area ? $row->customer->customer->area->area_name : "";
+                // return optional(optional(optional($row->customer)->customer)->zone)->zone_name ?? 'N/A';
             });
 
 
@@ -122,9 +162,30 @@ class InvoiceController extends Controller
 
 
             $table->editColumn('addi_discount', function ($row) {
-                return auth()->user()->can('invoice_edit') ? '<a href="javascript: void(0);" class="discount" data-type="text" data-pk="' . $row->id . '" data-title="Enter Discount">' . $row->addi_discount . '</a>' : $row->addi_discount;
+                return auth()->user()->can('discount_edit') ? '<a href="javascript: void(0);" class="discount" data-type="text" data-pk="' . $row->id . '" data-title="Enter Discount">' . $row->addi_discount . '</a>' : $row->addi_discount;
+                //  return $row->addi_discount;
+                
             });
-
+            $table->editColumn('discount_type', function ($row) {
+                if ($row->discount_type == 1) {
+                    return 'Regular';
+                }
+                if ($row->discount_type == 2) {
+                    return 'Pre-Month';
+                }
+                if ($row->discount_type == 3) {
+                    return 'Special';
+                }
+            
+                return 'Prev Data';
+            });
+            $table->filterColumn('discount_type', function ($query, $keyword) {
+                    $query->where('discount_type','=', $keyword);
+                
+            });
+            $table->filterColumn('addi_discount', function ($query, $keyword) {
+                $query->where('addi_discount', 'like', "{$keyword}%");
+            });
 
             $table->addColumn('delivery', function ($row) {
                 $disabled = auth()->user()->can('invoice_edit') ? "" : "disabled";
@@ -140,6 +201,8 @@ class InvoiceController extends Controller
 
             $table->addColumn('shop_details', function ($row) {
                 return '<b>' . $row->customer->customer->shop_name . '</b><br>' . $row->customer->customer->shop_address . '<br>' . $row->customer->phone;
+                // return '<b>' . optional(optional($row->customer)->customer)->shop_name ?? "N/A" . '</b><br>' . optional(optional($row->customer)->customer)->shop_address ?? "N/A" . '<br>' . optional($row->customer)->phone ?? N/A; 
+
             });
 
             $table->addColumn('actions', function ($row) {
@@ -201,7 +264,7 @@ class InvoiceController extends Controller
                     invoices.delivery_man_id,
                     invoices.shop_id as shops_id,
             
-                    -- shop info (from invoices.shop_id → users.id)
+                    -- shop info (from invoices.shop_id â†’ users.id)
                     customers.shop_name as shop_name,
                     customers.shop_address as shop_address,
                     u1.phone as shop_phone,
@@ -259,7 +322,7 @@ class InvoiceController extends Controller
             })
             ->sortBy('commercial_name')
             ->values();
-            // 🔹 Add to grand totals directly from merged_products
+            // ðŸ”¹ Add to grand totals directly from merged_products
             $grandTotals->total_qty += $invoice->merged_products->sum('total_qty');
             $grandTotals->total_mrp += $invoice->merged_products->sum('total_mrp');
             $grandTotals->total_discount += $invoice->merged_products->sum('total_discount');
@@ -304,12 +367,13 @@ class InvoiceController extends Controller
                                 'products.box_size',
                                 'product_forms.name as form_name',
                                 'manufacturing_companies.name as company_name'
-                            )->get();
-        // dd($invoice_products);
+                            )->orderBy('products.commercial_name','ASC')->get();
+        //dd($invoice_products);
         $invoice->products = $invoice_products;
         $invoice->customer_info = $customerInfo;
         $invoice->phone = $customerPhone;
         $invoices = [$invoice];
+        // dd($invoices[0]->total_quantity);
         
         return view('admin.invoice.print', compact('invoices'));
     }
@@ -574,32 +638,25 @@ class InvoiceController extends Controller
 
     public function update_discount(Request $request)
     {
-    //      $invoice = Invoice::where('id', $request->pk)->first();
-    //      $invoice->addi_discount = $request->value;
-    //      $invoice->addi_discount_amount = ceil(($invoice->totalamount * $invoice->addi_discount) / 100); 
-    //      $invoice->delivered_amount_after_discount = $invoice->totalamount - $invoice->addi_discount_amount;
-    //      $invoice->delivered_amount_after_round =  ($invoice->total_amount - $invoice->addi_discount_amount)>=0.50?ceil($invoice->delivered_amount_after_discount):floor($invoice->delivered_amount_after_discount); 
-    //     // $invoice->discount = $request->value;
-    //      $invoice->save();
+        // $offer = Offer::where('id','=',1)
+        //                 ->where('status','=',1)
+        //                 ->first();
+        // $offerPercent = 0;
+        // $offerAmount = 0.00;
+        // if($offer){
+        //     $offerPercent = $offer->discount;
+        //     $offerAmount = $offer->amount;
+        // }
         $invoice = Invoice::findOrFail($request->pk);
-
         $invoice->addi_discount = $request->value;
-        
-        // Use consistent column names (assuming: total_amount)
         $totalAmount = $invoice->total_amount ?? 0;
-    
-        // Calculate discount amount
-        $invoice->addi_discount_amount = ceil(($totalAmount * $invoice->addi_discount) / 100);
-    
-        // After discount
+        $invoice->discount_type = 3;
+        $invoice->addi_discount_amount = round(($totalAmount * $invoice->addi_discount) / 100,2);
         $invoice->delivered_amount_after_discount = $totalAmount - $invoice->addi_discount_amount;
-    
-        // Round properly (if decimal >= .50 then round up)
         $invoice->delivered_amount_after_round = 
             ($invoice->delivered_amount_after_discount - floor($invoice->delivered_amount_after_discount)) >= 0.50
             ? ceil($invoice->delivered_amount_after_discount)
             : floor($invoice->delivered_amount_after_discount);
-    
         $invoice->save();
         
         return response()->json(['status' => 'Success']);
@@ -652,6 +709,9 @@ class InvoiceController extends Controller
                     $realStock->quantity = $realStock->quantity - $product->delivered_quantity;
                     $closing_stock = $realStock->quantity;
                     $realStock->save();
+                    // $stock = Stock::where('product_id', $product->product_id)->first();
+                    // $stock->quantity = $stock->quantity - $product->delivered_quantity;
+                    // $stock->save();
                     $product_price = $product->purchase_price;
                     if($product_price == 0.00){
                        $product_price = DB::table('purchase_product')
@@ -691,7 +751,7 @@ class InvoiceController extends Controller
                     $token_string = $token_string[0]->token;
                     Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
                 }
-                // $invoice->save();
+                $invoice->save();
             }
             if ($status == "Pending" && $oldStatus == "On The Way") {
                 foreach ($orders as $order) {
@@ -709,7 +769,7 @@ class InvoiceController extends Controller
                     $realStock->quantity = $realStock->quantity + $product->delivered_quantity;
                     $realStock->save();
                 }
-                // $invoice->save();
+                $invoice->save();
             }
             if ($status == "Completed" && $oldStatus == "On The Way") {
                 foreach ($orders as $order) {
@@ -732,32 +792,32 @@ class InvoiceController extends Controller
                     $token_string = $token_string[0]->token;
                     Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
                 }
-                // $invoice->save();
+                $invoice->save();
             }
-            if ($status == "On The Way" && $oldStatus == "Completed") {
-                foreach ($orders as $order) {
-                    $item = Order::findOrFail($order->id);
-                    $item->status = "On The Way";
-                    $item->save();
-                }
-                $message = sendMessage(3);
-                $notification = new Notification();
-                $notification->name = $message->name;
-                $content  = str_replace('{order_id}', '#' . $invoice->id, $message->content);
-                $content  = str_replace('{status}', "On The Way", $content);
-                $notification->description = $content;
-                $notification->status = "Unread";
-                $notification->user_id = $invoice->shop_id;
-                $notification->save();
-                $token_string = [];
-                $token_string = DB::select('select token from fcm_tokens where user_id =?',[$invoice->shop_id]);
-                if(count($token_string) > 0){
-                    $token_string = $token_string[0]->token;
-                    Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
-                }
+            // if ($status == "On The Way" && $oldStatus == "Completed") {
+            //     foreach ($orders as $order) {
+            //         $item = Order::findOrFail($order->id);
+            //         $item->status = "On The Way";
+            //         $item->save();
+            //     }
+            //     $message = sendMessage(3);
+            //     $notification = new Notification();
+            //     $notification->name = $message->name;
+            //     $content  = str_replace('{order_id}', '#' . $invoice->id, $message->content);
+            //     $content  = str_replace('{status}', "On The Way", $content);
+            //     $notification->description = $content;
+            //     $notification->status = "Unread";
+            //     $notification->user_id = $invoice->shop_id;
+            //     $notification->save();
+            //     $token_string = [];
+            //     $token_string = DB::select('select token from fcm_tokens where user_id =?',[$invoice->shop_id]);
+            //     if(count($token_string) > 0){
+            //         $token_string = $token_string[0]->token;
+            //         Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
+            //     }
                 
-            }
-            $invoice->save();
+            // }
+            
             DB::commit();
             return true;
         }catch (\Throwable $th) {
@@ -1295,9 +1355,13 @@ class InvoiceController extends Controller
     
     public function all(){
         ini_set('memory_limit', '-1');
-        // $date = Carbon::now()->format('Y-m-d');
-        $date = Carbon::create(2025, 11, 19)->format('Y-m-d');
-        $invoice = Invoice::where('date','=',$date)->with('delivery')->get();
+         $date = Carbon::now()->format('Y-m-d');
+        // $date = Carbon::create(2025, 11, 19)->format('Y-m-d');
+        $invoice = Invoice::where('date','=',$date)
+                    ->with('delivery')
+                    ->orderBy('delivery_man_id', 'asc')
+                    ->orderBy('shop_id', 'asc')
+                    ->get();
         // dd($invoice);
         // if(count())
         $invoices = [];
@@ -1316,11 +1380,179 @@ class InvoiceController extends Controller
                                 'products.box_size',
                                 'product_forms.name as form_name',
                                 'manufacturing_companies.name as company_name'
-                            )->get();
+                            )->orderBy('products.commercial_name')->get();
         $inv->customer_info = $customerInfo;
         $inv->phone = $customerPhone;
         $invoices[] = $inv; 
         }
         return view('admin.invoice.all', compact('invoices'));
+    }
+    
+    public function print_merge(Request $request){
+        // dd($request->all());
+        // $invoices = $request->invoice_ids;
+        
+        // $invoice = Invoice::whereIn('id', $request->invoice_ids)->with('delivery')->get();
+        // dd($invoice);
+        // if(count())
+        $invoice = Invoice::whereIn('id', $request->invoice_ids)
+                    ->with('delivery')
+                    ->get();
+        if ($invoice->isEmpty()) {
+            return back()->with('error', 'No invoices found.');
+        }
+        
+        // Get unique shop IDs
+        $uniqueShopIds = $invoice->pluck('shop_id')->unique();
+        
+        if ($uniqueShopIds->count() > 1) {
+            return back()->with('error', 'Selected invoices do not belong to the same shop.');
+        }
+        $invoices = [];
+        foreach($invoice as $inv){
+            $userId = User::where('id','=',$inv->shop_id)->first()->id;
+            $customerPhone = User::where('id','=',$inv->shop_id)->first()->phone;
+            $customerInfo = Customer::where('user_id','=',$userId)->with('zone','area')->first();
+            $inv->products =  DB::table('invoice_products')
+                                ->join('products', 'invoice_products.product_id', '=', 'products.id')
+                                ->leftJoin('product_forms', 'products.product_forms_id', '=', 'product_forms.id')
+                                ->leftJoin('manufacturing_companies', 'products.manufacturing_company_id', '=', 'manufacturing_companies.id')
+                                ->where('invoice_products.invoice_id', '=', $inv->id)
+                                ->select(
+                                    'invoice_products.*',
+                                    'products.commercial_name',
+                                    'products.box_size',
+                                    'product_forms.name as form_name',
+                                    'manufacturing_companies.name as company_name'
+                                )->orderBy('products.commercial_name')->get();
+            $inv->customer_info = $customerInfo;
+            $inv->phone = $customerPhone;
+            $invoices[] = $inv; 
+        }
+        return view('admin.invoice.print_merge', compact('invoices'));
+    }
+    
+    public function invoice_edit($id){
+        
+        $invoice = DB::table('invoice_products')
+                            ->join('products', 'invoice_products.product_id', '=', 'products.id')
+                            ->leftJoin('product_forms', 'products.product_forms_id', '=', 'product_forms.id')
+                            ->leftJoin('manufacturing_companies', 'products.manufacturing_company_id', '=', 'manufacturing_companies.id')
+                            ->where('invoice_products.invoice_id','=',$id)
+                            ->where('invoice_products.delivered_quantity','>',0)
+                            ->select(
+                                'invoice_products.*',
+                                'products.commercial_name',
+                                'products.box_size',
+                                'product_forms.name as form_name',
+                                'manufacturing_companies.name as company_name'
+                            )
+                            ->orderBy('invoice_products.id')
+                            ->get();
+        // dd($invoice);
+        return view('admin.invoice.invoice_edit', compact('invoice','id'));
+    }
+    
+    public function row_update(request $request){
+        try {
+            $offer = Offer::where('id','=',1)
+                    ->where('status','=',1)
+                    ->first();
+            $offerPercent = 0.00;
+            $offerAmount = 0.00;
+            $addi_discount = 0.00;
+            $addi_discount_amount = 0.00;
+            if($offer){
+                $offerPercent = $offer->discount;
+                $offerAmount = $offer->amount;
+            }
+        
+            // ✅ Sanitize & format numbers
+            $mrp = round((float) $request->mrp, 2);
+            $discount = round((float) $request->discount, 2);
+            $sale_price = round((float) $request->sale_price, 2);
+            $purchase_price = round((float) $request->purchase_price, 2);
+            $total_mrp = round((float) $request->total_mrp, 2);
+            $total_discount = round((float) $request->total_discount, 2);
+            $net_payble = round((float) $request->net_payable, 2);
+            $total_ordered = round((float) $request->total_order, 2);
+            if($net_payble >= $offerAmount){
+                $addi_discount = $offerPercent;
+                $addi_discount_amount = round(($net_payble * $offerPercent)/100,2);
+            }
+            else{
+                $addi_discount = 0.00;
+                $addi_discount_amount = 0.00;
+            }
+            // ✅ Get existing quantity from DB (important)
+            $row = DB::table('invoice_products')
+                ->where('id', $request->id)
+                ->first();
+    
+            if (!$row) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Row not found'
+                ]);
+            }
+    
+            $total_qty = $row->total_quantity;
+            $delivered_qty = $row->delivered_quantity;
+    
+            // ✅ Calculations
+            $discount_amount = round(($mrp * $discount) / 100, 2);
+            $total_amount = round($net_payble, 2);
+            $total_ordered_product = round($sale_price * $total_qty,2);
+            // ✅ Update only allowed fields
+            DB::table('invoice_products')
+                ->where('id', $request->id)
+                ->update([
+                    'mrp' => $mrp,
+                    'discount' => $discount,
+                    'discount_amount' => $discount_amount,
+                    'sale_price' => $sale_price,
+                    'purchase_price' => $purchase_price,
+                    'total_ordered' => $total_ordered_product,
+                    'updated_at' => now(),
+                ]);
+            
+            DB::table('invoices')
+                ->where('id', '=', $request->invoice_id)
+                ->update([
+                    'total_mrp' => $total_mrp,
+                    'total_discount_amount' => $total_discount,
+                    'total_amount' => $net_payble,
+                    'order_amount' => $total_ordered,
+                    'addi_discount' => $addi_discount,
+                    'addi_discount_amount' => $addi_discount_amount,
+                    'updated_at' => now(),
+                ]);
+            
+            DB::table('invoices')
+                ->where('id','=',$request->invoice_id)
+                ->update([
+                    'delivered_amount_after_discount' => DB::raw("total_amount - addi_discount_amount"),
+                    'delivered_amount_after_round' =>  DB::raw("
+                                                            CASE
+                                                                WHEN MOD(total_amount - addi_discount_amount, 1) >= 0.50
+                                                                THEN CEIL(total_amount - addi_discount_amount)
+                                                                ELSE FLOOR(total_amount - addi_discount_amount)
+                                                            END
+                                                        ")
+                ]);
+    
+            return response()->json([
+                'status' => true,
+                'message' => $net_payble,
+            ]);
+        
+            } catch (\Exception $e) {
+        
+                return response()->json([
+                    'status' => false,
+                    'message' => $e->getMessage(),
+                    'error' => $e->getMessage()
+                ], 500);
+            }
     }
 }

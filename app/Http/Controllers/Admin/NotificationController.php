@@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Yajra\DataTables\Facades\DataTables;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Artisan;
+use App\Jobs\SendNotificationAllJob;
 class NotificationController extends Controller
 {
     use MediaUploadingTrait;
@@ -88,21 +89,13 @@ public function create()
 
 public function store(Request $request)
 {
-    // dd($request->all());
-    for($i=0;$i<count($request->user_id);$i++){
-        $notification = new Notification();
-        $notification->name = $request->name;
-        $notification->description = $request->description;
-        $notification->user_id = $request->user_id[$i];
-        $notification->status = "Unread";
-        $notification->save();
-        $token_string = [];
-        $token_string = DB::select('select fcm_token from users where id = ?',[(int)$request->user_id[$i]]);
-        if(count($token_string) > 0){
-            $token_string = $token_string[0]->fcm_token;
-            Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$request->name,$request->description]]);
-        }
-    }
+    SendNotificationAllJob::dispatch(
+        $request->name,
+        $request->description,
+        $request->user_id,
+        $request->status
+    );
+
     return redirect()->route('admin.notification.index');
 }
 

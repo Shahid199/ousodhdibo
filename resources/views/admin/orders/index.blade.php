@@ -266,8 +266,8 @@
                 order: [
                     [1, 'desc']
                 ],
-                lengthMenu: [10, 25, 50, 75, 100, 200],
-                pageLength: 200,
+                lengthMenu: [10, 25, 50, 75, 100, 200,500,1000],
+                pageLength: 1000,
                 footerCallback: function(row, data, start, end, display) {
 
                     table.columns().checkboxes.deselectAll();
@@ -284,6 +284,10 @@
             let table = $('.datatable-Order').DataTable(dtOverrideGlobals);
 
             $('a[data-toggle="tab"]').on('shown.bs.tab click', function(e) {
+                $($.fn.dataTable.tables(true)).DataTable()
+                    .columns.adjust();
+            });
+            $('.button-menu-mobile').on('click', function(e) {
                 $($.fn.dataTable.tables(true)).DataTable()
                     .columns.adjust();
             });

@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Models\ProductGeneric;
 use App\Models\Stock;
 use App\Models\Zone;
+use App\Models\Area;
 use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Builder;
 use Carbon\Carbon;
@@ -39,24 +40,25 @@ class AjaxController extends Controller
         return $product->map(function($item) {
             $stock = "";
             $real_stock = "";
+            $mrp = "";
+            $unit_price = $item->real_stock->unite_price;
             if($item->stock){
-                $stock = '<span> Stock : '.$item->stock->quantity .'</span>';
+                $stock = '<span class="blue"> Stock : '.$item->stock->quantity .'</span>';
             }
             if($item->real_stock){
                 $real_stock = '<span class="red">Real Stock : '.$item->real_stock->quantity .'</span>';
             }
+            // if($item->mrp){
+            //     $mrp = '<span class="green">MRP : '.$item->mrp .'</span>';
+            // }
             if($item->status == "Inactive"){
-                // $name =  "<b>".$item->product_forms->name.' '.$item->commercial_name.' ('.$item->box_size.'
-                //      '.$item->unit_type.')</b><br>'.'<b><span style="color: red;">'.$item->status.'</span></b><br>' ;
                 $name = "<b>".$item->product_forms->name.' '.$item->commercial_name.' ('.$item->box_size.'
-             '.$item->unit_type.')</b><br>'.'<b><div style="color: red;allign:left;">'.$item->status.'</div></b>';
+             '.$item->unit_type.')</b><br>'.'<b><div style="color: red;allign:left;">'.$item->status.'</div></b><br>'.'<b>MRP: '.$item->mrp.'</b><br>';
             }
             else 
             {
                 $name = "<b>".$item->product_forms->name.' '.$item->commercial_name.' ('.$item->box_size.'
-                '.$item->unit_type.')</b><br>'.'<b><div style="color: green;allign:left;">'.$item->status.'</div></b>';
-                // $name =  "<b>".$item->product_forms->name.' '.$item->commercial_name.' ('.$item->box_size.'
-                //      '.$item->unit_type.')</b><br>'.'<b><span style="color: green;">'.$item->status.'</span></b><br>' ;
+                '.$item->unit_type.')</b><br>'.'<b><div style="color: green;allign:left;">'.$item->status.'</div></b><br>'.'<b>MRP: '.$item->mrp.'</b><br>';
             }
 
             if($item->product_generics){
@@ -67,7 +69,8 @@ class AjaxController extends Controller
             }
             return [
                 "id" => $item->id,
-                "text" => $name . $stock. $real_stock,
+                "text" => $name . $stock. $real_stock. $mrp,
+                "text_name" => $name,
                 "image" => $item->getFirstMediaUrl('photo'),
                 "mrp" => $item->mrp,
                 "commercial_name" => $item->commercial_name,
@@ -82,7 +85,8 @@ class AjaxController extends Controller
                 "product_generics" =>$item->product_generics ? $item->product_generics->name : '',
                 "stock" => $item->stock,
                 "real_stock" => $item->real_stock,
-
+                "unit_price" => $unit_price,
+                "sale_price" => $item->sale_price
             ];
         });
     }
@@ -93,7 +97,7 @@ class AjaxController extends Controller
         if(isset($request['q'])){
             $product = Product::with(['product_forms', 'product_generics'])->where('commercial_name','like','%'.$request['q'].'%')->get();
         }else{
-            $product = Product::with(['product_forms', 'product_generics'])->paginate(50);
+            $product = Product::with(['product_forms', 'product_generics'])->paginate(7000);
         }
         return $product->map(function($item) {
             $name =  "<b>".$item->product_forms->name.' '.$item->commercial_name.' ('.$item->box_size.'
@@ -138,13 +142,12 @@ class AjaxController extends Controller
     public function salesData(Request $request)
     {
          $query =  DB::table('invoices as i')
-                    ->select([
-                        'i.date as date','i.return_amount',DB::raw('ROUND(i.order_amount,2) as order_amount'),
-                        DB::raw('ROUND(i.order_amount - i.short_amount, 2) AS after_short'),
-                        DB::raw('ROUND((i.order_amount - i.short_amount) * (i.discount / 100), 2) AS discount_amount'),
+                    ->select(['i.date',
+                        DB::raw('i.order_amount as order_amount'),
+                        DB::raw('i.delivered_amount_after_round as sales_amount'),
                         DB::raw('i.short_amount as total_short')
-                    ])
-                    ->whereIn('i.status', ['Completed','Full Short','Full Return']);
+                    ]);
+                    // ->whereIn('i.status', ['Completed']);
         $data = collect();
         $dailyData = [];
         $n=0;
@@ -152,7 +155,7 @@ class AjaxController extends Controller
             $n += 1;
             $lastCompletedDate = DB::table('invoices')
                     ->selectRaw('DATE(date) as completed_date')
-                    ->where('status', 'Completed')
+                    // ->where('status', 'Completed')
                     ->groupBy(DB::raw('DATE(date)'))
                     ->orderByDesc('completed_date')
                     ->limit(5)
@@ -165,24 +168,15 @@ class AjaxController extends Controller
         $data = $query->get();
         foreach($data as $row){
             $date = $row->date;
-            $dis = 0.00;
-            $d1 = 0.00;
-            $sub = 0.00;
-            $dis = round($row->discount_amount);
-            $d1 = $row->after_short;
-            $row->subtotal = round($d1-$dis);
-            $afterDis = $d1 - $dis;
-            $sub = round($d1-$dis);
-            $row->sales_amount = round($afterDis - $row->return_amount);
             if (!isset($dailyData[$date])) {
                 $dailyData[$date] = [
-                    'sale_amount' => 0,
+                    'sale_amount' => 0.00,
                     'order_amount' => 0.00,
                     'short_amount' => 0.00,
                 ];
             }
             $dailyData[$date]['sale_amount'] += $row->sales_amount;
-            $dailyData[$date]['order_amount'] += round($row->order_amount,2);
+            $dailyData[$date]['order_amount'] += $row->order_amount;
             $dailyData[$date]['short_amount'] += $row->total_short;
         }
         $jsonData = collect($dailyData)->map(function ($sale_amount, $date) {
@@ -445,6 +439,22 @@ class AjaxController extends Controller
             ];
         });
     }
+    
+    public function area(Request $request)
+    {
+        if(isset($request['q'])){
+            $area = Area::query()->where('area_name','like', '%'.$request['q'].'%')->get();
+
+        }else{
+            $area = Area::query()->get();
+        }
+        return $area->map(function($item) {
+            return [
+                "id" => $item->id,
+                "text" => $item->area_name
+            ];
+        });
+    }
 
     public function customer_status()
     {
@@ -615,8 +625,10 @@ class AjaxController extends Controller
                     'products.box_size',
                     'products.unit_type',
                     'products.mrp',
-                    'products.discount',
-                    'products.sale_price',
+                    'invoice_products.discount',
+                    // 'products.discount',
+                    'invoice_products.sale_price',
+                    // 'products.sale_price',
                     'product_forms.name as form_name',
                     'manufacturing_companies.name as company_name'
                 )
@@ -664,8 +676,10 @@ class AjaxController extends Controller
                     'products.box_size',
                     'products.unit_type',
                     'products.mrp',
-                    'products.discount',
-                    'products.sale_price',
+                    'invoice_products.discount',
+                    // 'products.discount',
+                    'invoice_products.sale_price',
+                    // 'products.sale_price',
                     'product_forms.name as form_name',
                     'manufacturing_companies.name as company_name'
                 )

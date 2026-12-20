@@ -1,6 +1,10 @@
 @extends('layouts.admin')
 @section('content')
-
+<style>
+        .last-name-column {
+            display: none !important;
+        }
+</style>
 <div class="card">
     <div class="card-header">
         {{ trans('global.edit') }} {{ trans('cruds.customer.title_singular') }}
@@ -12,18 +16,19 @@
             @csrf
 
             <div class="row">
-                <div class="col-4">
+                <div class="col-12">
                     <div class="form-group">
-                        <label  class="required"  for="first_name">First Name</label>
+                        <label  class="required"  for="first_name">Namee</label>
                         <input class="form-control {{ $errors->has('first_name') ? 'is-invalid' : '' }}" type="text" name="first_name" id="first_name" value="{{ old('first_name', $customer->first_name) }}">
                         @if($errors->has('first_name'))
                             <span class="text-danger">{{ $errors->first('first_name') }}</span>
                         @endif
                     </div>
                 </div>
-
-                <div class="col-4">
-                    <div class="form-group">
+            </div>
+            <div class="row">
+                <div class="col-12">
+                    <div class="form-group last-name-column">
                         <label  class="required"  for="last_name">Last Name</label>
                         <input class="form-control {{ $errors->has('last_name') ? 'is-invalid' : '' }}" type="text" name="last_name" id="last_name" value="{{ old('last_name', $customer->last_name) }}">
                         @if($errors->has('last_name'))
@@ -31,8 +36,9 @@
                         @endif
                     </div>
                 </div>
-
-                <div class="col-4">
+            </div>
+            <div class="row">
+                <div class="col-12">
                     <div class="form-group">
                         <label  class="required"  for="mobile">{{ trans('cruds.customer.fields.mobile') }}</label>
                         <input class="form-control {{ $errors->has('mobile') ? 'is-invalid' : '' }}" type="text" name="phone" id="phone" value="{{ old('phone', $customer->user->phone) }}">
@@ -45,7 +51,7 @@
             </div>
 
             <div class="row">
-                <div class="col-4">
+                <div class="col-12">
                     <div class="form-group">
                         <label class="required" for="contact_person">{{ trans('cruds.customer.fields.contact_person') }}</label>
                         <input class="form-control {{ $errors->has('contact_person') ? 'is-invalid' : '' }}" type="text" name="contact_person" id="contact_person" value="{{ old('contact_person', $customer->user->name) }}" required>
@@ -55,8 +61,9 @@
                         <span class="help-block">{{ trans('cruds.customer.fields.contact_person_helper') }}</span>
                     </div>
                 </div>
-
-                <div class="col-4">
+            </div>
+            <div class="row">
+                <div class="col-12">
                     <div class="form-group">
                         <label for="email_address">Email Address</label>
                         <input class="form-control {{ $errors->has('email') ? 'is-invalid' : '' }}" type="text" name="email" id="email" value="{{ old('email', $customer->user->email) }}">
@@ -65,8 +72,9 @@
                         @endif
                     </div>
                 </div>
-
-                <div class="col-4">
+            </div>
+            <div class="row">
+                <div class="col-12">
                     <div class="form-group">
                         <label class="required" for="shop_name">{{ trans('cruds.customer.fields.shop_name') }}</label>
                         <input class="form-control {{ $errors->has('shop_name') ? 'is-invalid' : '' }}" type="text" name="shop_name" id="shop_name" value="{{ old('shop_name', $customer->shop_name) }}" required>
@@ -77,24 +85,20 @@
                     </div>
                 </div>
             </div>
-
-
-
-
             <div class="row">
-                <div class="col-4">
-                <div class="form-group">
-                <label class="required" for="shop_address">{{ trans('cruds.customer.fields.shop_address') }}</label>
-                <input class="form-control {{ $errors->has('shop_address') ? 'is-invalid' : '' }}" type="text" name="shop_address" id="shop_address" value="{{ old('shop_address', $customer->shop_address) }}" required>
-                @if($errors->has('shop_address'))
-                    <span class="text-danger">{{ $errors->first('shop_address') }}</span>
-                @endif
-                <span class="help-block">{{ trans('cruds.customer.fields.shop_address_helper') }}</span>
-            </div>
-
+                <div class="col-12">
+                    <div class="form-group">
+                        <label class="required" for="shop_address">{{ trans('cruds.customer.fields.shop_address') }}</label>
+                        <input class="form-control {{ $errors->has('shop_address') ? 'is-invalid' : '' }}" type="text" name="shop_address" id="shop_address" value="{{ old('shop_address', $customer->shop_address) }}" required>
+                        @if($errors->has('shop_address'))
+                            <span class="text-danger">{{ $errors->first('shop_address') }}</span>
+                        @endif
+                        <span class="help-block">{{ trans('cruds.customer.fields.shop_address_helper') }}</span>
+                    </div>
                 </div>
-
-                <div class="col-4">
+            </div>
+            <div class="row">
+                <div class="col-12">
                     <div class="form-group">
                         <label for="nid">{{ trans('cruds.customer.fields.nid') }}</label>
                         <input class="form-control {{ $errors->has('nid') ? 'is-invalid' : '' }}" type="text" name="nid" id="nid" value="{{ old('nid', $customer->nid) }}" >
@@ -104,8 +108,9 @@
                         <span class="help-block">{{ trans('cruds.customer.fields.nid_helper') }}</span>
                     </div>
                 </div>
-
-                <div class="col-4">
+            </div>
+            <div class="row">
+                <div class="col-12">
                     <div class="form-group">
                         <label for="license">{{ trans('cruds.customer.fields.license') }}</label>
                         <input class="form-control {{ $errors->has('license') ? 'is-invalid' : '' }}" type="text" name="license" id="license" value="{{ old('license', $customer->license) }}">
@@ -115,12 +120,9 @@
                         <span class="help-block">{{ trans('cruds.customer.fields.license_helper') }}</span>
                     </div>
                 </div>
-
             </div>
-
-
             <div class="row">
-                <div class="col-4">
+                <div class="col-12">
                     <div class="form-group">
                         <label for="area_id">{{ trans('cruds.customer.fields.area') }}</label>
 
@@ -135,7 +137,9 @@
                         @endif
                     </div>
                 </div>
-            <div class="col-4">
+            </div>
+            <div class="row">
+                <div class="col-12">
                     <div class="form-group">
                         <label for="zone_id">{{ trans('cruds.customer.fields.zone') }}</label>
                         <select class="form-control" name="zone_id" id="zone_id" readonly >
@@ -149,11 +153,9 @@
                         @endif
                     </div>
                 </div>
-
-
-
-
-                <div class="col-4">
+            </div>
+            <div class="row">
+                <div class="col-12 last-name-column">
                     <div class="form-group">
                         <label for="register_by_id">{{ trans('cruds.customer.fields.register_by') }}</label>
                         <select class="form-control select2 {{ $errors->has('register_by') ? 'is-invalid' : '' }}" name="register_by_id" id="register_by_id">
@@ -169,7 +171,7 @@
                 </div>
             </div>
 
-            <div class="form-group">
+            <div class="form-group last-name-column">
                 <label for="photo">{{ trans('cruds.customer.fields.photo') }}</label>
                 <div class="needsclick dropzone {{ $errors->has('photo') ? 'is-invalid' : '' }}" id="photo-dropzone">
                 </div>
@@ -252,6 +254,7 @@
 
     $(function () {
         $("#zone_id").select2({
+            minimumResultsForSearch: -1,
             placeholder: "Select a Zone",
             ajax: {
                 url:"{{ url('/admin/customers/zone') }}",
@@ -267,7 +270,9 @@
             }
         });
     });
-
+    $('#zone_id').on('select2:opening', function (e) {
+    e.preventDefault();
+});
     $(function () {
         $("#area_id").select2({
             placeholder: "Select a Area",

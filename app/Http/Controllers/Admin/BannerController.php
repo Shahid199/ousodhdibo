@@ -25,7 +25,7 @@ class BannerController extends Controller
         abort_if(Gate::denies('banner_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
 
         if ($request->ajax()) {
-            $query = Banner::query()->select(sprintf('%s.*', (new Banner())->table));
+            $query = Banner::query()->select(sprintf('%s.*', (new Banner())->table))->orderBy('id', 'desc');
             $table = Datatables::of($query);
 
             $table->addColumn('placeholder', '&nbsp;');

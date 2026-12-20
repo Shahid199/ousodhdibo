@@ -9,6 +9,7 @@ use App\Models\PurchaseReturn;
 use App\Models\InvoiceReturn;
 use App\Models\Purchase;
 use App\Models\Invoice;
+use App\Models\Offer;
 use App\Models\PurchaseProduct;
 use App\Models\PurchaseReturnProduct;
 use App\Models\InvoiceReturnProduct;
@@ -35,19 +36,40 @@ class SalesReturnController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $query = DB::table('invoice_return as ir')
-                    ->join('invoice_return_product as irt', 'ir.id', '=', 'irt.invoice_return_id')
-                    ->select(
-                        'ir.id as id',
-                        'ir.invoice_id',
-                        DB::raw('SUM(irt.return_value) as total_return_value'),
-                        'ir.created_person',
-                        'ir.granted_person',
-                        'ir.created_at as date'
-                    )
-                    ->where('ir.del','=',0)
-                    ->groupBy('ir.id', 'ir.invoice_id', 'ir.created_person', 'ir.granted_person', 'ir.created_at')
-                    ->orderBy('ir.created_at', 'desc');
+            if(auth()->id() == 609 || auth()->id() == 887){
+                $query = DB::table('invoice_return as ir')
+                        ->leftJoin('users as u1', 'ir.created_person', '=', 'u1.id')
+                        ->leftJoin('users as u2', 'ir.granted_person', '=', 'u2.id')
+                        ->select(
+                            'ir.id',
+                            'ir.invoice_id',
+                            'ir.created_person',
+                            'ir.granted_person',
+                            'u1.name as created_person_name',
+                            'u2.name as granted_person_name',
+                            'ir.created_at as date'
+                        )
+                        ->where('ir.del', 0)
+                        ->orderByDesc('ir.created_at');
+            }else{
+                $query = DB::table('invoice_return as ir')
+                        ->leftJoin('users as u1', 'ir.created_person', '=', 'u1.id')
+                        ->leftJoin('users as u2', 'ir.granted_person', '=', 'u2.id')
+                        ->select(
+                            'ir.id',
+                            'ir.invoice_id',
+                            'ir.created_person',
+                            'ir.granted_person',
+                            'u1.name as created_person_name',
+                            'u2.name as granted_person_name',
+                            'ir.created_at as date'
+                        )
+                        ->where('ir.del', 0)
+                        ->where('ir.created_person','=',auth()->id())
+                        ->orderByDesc('ir.created_at');
+            }
+            
+            
             $table = Datatables::of($query);
             // $table->editColumn('actions', function ($row) {
             //     $viewGate = 'sales_return_show';
@@ -79,14 +101,14 @@ class SalesReturnController extends Controller
                 return $row->id ? $row->id : '';
             });
             $table->filterColumn('id', function ($query, $keyword) {
-                $query->where('id', $keyword);
+                $query->where('ir.id', 'LIKE', "%{$keyword}%");
             });
             $table->filterColumn('date', function ($query, $keyword) {
                 $date = explode(' - ', $keyword);
                 $date1=explode(' ',$date[0]);
                 $date2=explode(' ',$date[1]);
-                $query->whereDate('pr.created_at', '>=', $date1)
-                        ->whereDate('pr.created_at', '<=', $date2);
+                $query->whereDate('ir.created_at', '>=', $date1)
+                        ->whereDate('ir.created_at', '<=', $date2);
             });
             $table->filterColumn('invoice_id', function ($query, $keyword) {
                 $query->where('invoice_id', $keyword);
@@ -95,7 +117,8 @@ class SalesReturnController extends Controller
                 return $row->invoice_id ? $row->invoice_id : '';
             });
             $table->editColumn('total_return_value', function ($row) {
-                return $row->total_return_value ? $row->total_return_value : '';
+                // return $row->total_return_value ? $row->total_return_value : '';
+                return 0;
             });
             $table->addColumn('status', function ($row) {
                 if($row->granted_person == 0)
@@ -113,23 +136,45 @@ class SalesReturnController extends Controller
                     return "Pending";
                 else return "Approved";
             });
+            // $table->editColumn('created_person', function ($row) {
+            //         $users = User::where('id',$row->created_person)->first();
+            //         // return $users[0]->name;
+            //          return $users ? $users->name : '';
+            // });
             $table->editColumn('created_person', function ($row) {
-                    $users = User::where('id',$row->created_person)->get();
-                    return $users[0]->name;
+                return $row->created_person_name ?? 'Unknown';
             });
+            
+            
             $table->filterColumn('created_person', function ($query, $keyword) {
                 $query->where('created_person', $keyword);
             });
             $table->filterColumn('granted_person', function ($query, $keyword) {
                 $query->where('granted_person', $keyword);
             });
+            // $table->editColumn('granted_person', function ($row) {
+            //     if($row->granted_person == 0)
+            //         return "N/G";
+            //     else{
+            //         $users = User::with(['roles'])->where('id',$row->granted_person)->get();
+            //         return $users[0]->name;
+            //     }
+            // });
+            
+            // $table->editColumn('granted_person', function ($row) {
+            //     if ($row->granted_person == 0) {
+            //         return "N/G";
+            //     }
+            
+            //     $user = User::where('id', $row->granted_person)->first();
+            //     return $user ? $user->name : '';
+            // });
+            
             $table->editColumn('granted_person', function ($row) {
-                if($row->granted_person == 0)
+                if ($row->granted_person == 0) {
                     return "N/G";
-                else{
-                    $users = User::with(['roles'])->where('id',$row->granted_person)->get();
-                    return $users[0]->name;
                 }
+                return $row->granted_person_name ?? 'Unknown';
             });
             $table->rawColumns([ 'actions']);
             return $table->make(true);
@@ -206,10 +251,20 @@ class SalesReturnController extends Controller
              $sales_return->granted_person = (object)['name' => "N/G"];
          }
         //  dd($sales_return->granted_person->name);
+        // dd($sales_return->products);
         return view('admin.sales_return.show', compact('sales_return'));
     }
     public function approve($id)
     {
+       $offer = Offer::where('id','=',1)
+        ->where('status','=',1)
+        ->first();
+        $offerPercent = 0;
+        $offerAmount = 0.00;
+        if($offer){
+            $offerPercent = $offer->discount;
+            $offerAmount = $offer->amount;
+        }
         $products = InvoiceReturnProduct::with(['product','product.real_stock','product.stock'])->where('invoice_return_id',$id)->get();
         // dd($products);
         $data = DB::table('invoice_return as ir')
@@ -291,16 +346,44 @@ class SalesReturnController extends Controller
                                 DB::raw('SUM(delivered_quantity * sale_price) as total_amount')
                             )
                             ->first();
+            // DB::table('invoices')
+            //     ->where('id','=',$invoice_id)
+            //     ->update([
+            //         'total_mrp' => $invoiceData->total_mrp,
+            //         'total_discount_amount' =>  $invoiceData->total_discount,
+            //         'total_quantity' => $invoiceData->total_quantity,
+            //         'return_amount' =>  $invoiceData->total_return,
+            //         'total_amount' => $invoiceData->total_amount,
+            //         'addi_discount_amount' => DB::raw("CEIL({$invoiceData->total_amount} * (addi_discount / 100))")
+            //     ]);
+            
+            
             DB::table('invoices')
-                ->where('id','=',$invoice_id)
+                ->where('id', '=', $invoice_id)
                 ->update([
                     'total_mrp' => $invoiceData->total_mrp,
-                    'total_discount_amount' =>  $invoiceData->total_discount,
+                    'total_discount_amount' => $invoiceData->total_discount,
                     'total_quantity' => $invoiceData->total_quantity,
-                    'return_amount' =>  $invoiceData->total_return,
+                    'return_amount' => $invoiceData->total_return,
                     'total_amount' => $invoiceData->total_amount,
-                    'addi_discount_amount' => DB::raw("CEIL({$invoiceData->total_amount} * (addi_discount / 100))")
                 ]);
+                DB::table('invoices')
+                    ->where('id', '=', $invoice_id)
+                    ->update([
+                        // Set addi_discount = 0 if total_amount < 4040
+                        'addi_discount' => DB::raw("CASE 
+                            WHEN discount_type = 3 THEN addi_discount
+                            WHEN {$invoiceData->total_amount} < {$offerAmount} THEN 0.00 
+                            ELSE addi_discount 
+                        END"),
+                
+                        // Set addi_discount_amount accordingly
+                        'addi_discount_amount' => DB::raw("CASE 
+                            WHEN discount_type = 3 THEN ROUND({$invoiceData->total_amount} * (addi_discount / 100), 2)
+                            WHEN {$invoiceData->total_amount} < {$offerAmount} THEN 0.00
+                            ELSE ROUND({$invoiceData->total_amount} * (addi_discount / 100), 2)
+                        END"),
+                    ]);
             
             DB::table('invoices')
                 ->where('id','=',$invoice_id)
@@ -330,6 +413,15 @@ class SalesReturnController extends Controller
     
     public function disapprove($id)
     {
+        $offer = Offer::where('id','=',1)
+                ->where('status','=',1)
+                ->first();
+        $offerPercent = 0;
+        $offerAmount = 0.00;
+        if($offer){
+            $offerPercent = $offer->discount;
+            $offerAmount = $offer->amount;
+        }
         $products = InvoiceReturnProduct::with(['product','product.real_stock','product.stock'])->where('invoice_return_id',$id)->get();
         // dd($products);
         $data = DB::table('invoice_return as ir')
@@ -402,15 +494,42 @@ class SalesReturnController extends Controller
                                     DB::raw('SUM(delivered_quantity * sale_price) as total_amount')
                                 )
                                 ->first();
+                // DB::table('invoices')
+                //     ->where('id','=',$invoice_id)
+                //     ->update([
+                //         'total_mrp' => $invoiceData->total_mrp,
+                //         'total_discount_amount' =>  $invoiceData->total_discount,
+                //         'total_quantity' => $invoiceData->total_quantity,
+                //         'return_amount' =>  $invoiceData->total_return,
+                //         'total_amount' => $invoiceData->total_amount,
+                //         'addi_discount_amount' => DB::raw("CEIL({$invoiceData->total_amount} * (addi_discount / 100))")
+                //     ]);
+                
                 DB::table('invoices')
-                    ->where('id','=',$invoice_id)
+                ->where('id', '=', $invoice_id)
+                ->update([
+                    'total_mrp' => $invoiceData->total_mrp,
+                    'total_discount_amount' => $invoiceData->total_discount,
+                    'total_quantity' => $invoiceData->total_quantity,
+                    'return_amount' => $invoiceData->total_return,
+                    'total_amount' => $invoiceData->total_amount,
+                    ]);
+                    // Set addi_discount = 0 if total_amount < 4040
+                    DB::table('invoices')
+                    ->where('id', '=', $invoice_id)
                     ->update([
-                        'total_mrp' => $invoiceData->total_mrp,
-                        'total_discount_amount' =>  $invoiceData->total_discount,
-                        'total_quantity' => $invoiceData->total_quantity,
-                        'return_amount' =>  $invoiceData->total_return,
-                        'total_amount' => $invoiceData->total_amount,
-                        'addi_discount_amount' => DB::raw("CEIL({$invoiceData->total_amount} * (addi_discount / 100))")
+                        'addi_discount' => DB::raw("CASE 
+                            WHEN discount_type = 3 THEN addi_discount
+                            WHEN {$invoiceData->total_amount} < {$offerAmount} THEN 0.00 
+                            ELSE addi_discount 
+                        END"),
+                
+                        // Set addi_discount_amount accordingly
+                        'addi_discount_amount' => DB::raw("CASE 
+                            WHEN discount_type = 3 THEN ROUND({$invoiceData->total_amount} * (addi_discount / 100), 2)
+                            WHEN {$invoiceData->total_amount} < {$offerAmount} THEN 0.00
+                            ELSE ROUND({$invoiceData->total_amount} * (addi_discount / 100), 2)
+                        END"),
                     ]);
                 
                 DB::table('invoices')

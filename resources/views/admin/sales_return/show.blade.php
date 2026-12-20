@@ -101,13 +101,11 @@
         </div>
     </div>
     <div class="card">
-        <div class="card-header">
-            Return Products Details
-        </div>
         <div class="card-body">
-             <div class="col-12">
-                <table class="table productTable">
-                    <thead>
+             <!--<div class="col-12">-->
+             <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                <table class="table productTable table table-bordered productTable mb-0">
+                    <thead class="sticky-top bg-white">
                     <tr>
                         <th>SL</th>
                         <th>Product Info</th>
@@ -121,7 +119,7 @@
                         <th>Return Value</th>
                         <th>Created At</th>
                         <th>Updated At</th>
-                        <th></th>
+                        <!--<th></th>-->
                     </tr>
                     </thead>
                     <tbody>
@@ -129,8 +127,16 @@
 
                         <tr>
                             <td>{{ $key+1 }}</td>
-                            <td class="font-weight-bold"><a href="{{route('admin.products.show',$product->product_id)}}" target="_blank" rel="nofollow">{{ $product->product_id }}<br>{{ $product->product->product_forms->name.' '.$product->product->commercial_name.' ('.$product->product->box_size.' '.$product->product->unit_type.')' }}<br>{{$product->product->status}}</a></td>
-                            <!--<td>MRP: {{$product->mrp}}<br>DISCOUNT: {{$product->discount}}<br>SALE PRICE: {{$product->sale_price}}</td>-->
+                            <td class="font-weight-bold">
+                                <a href="{{ route('admin.products.show', $product->product_id) }}" target="_blank" rel="nofollow">
+                                    {{ $product->product_id ?? 'N/A' }}<br>
+                                    {{ optional($product->product)->commercial_name ?? '' }}
+                                    ({{ optional($product->product)->box_size ?? 'N/A' }}
+                                    {{ optional($product->product)->unit_type ?? '' }})<br>
+                            
+                                    {{ optional($product->product)->status ?? 'N/A' }}
+                                </a>
+                            </td>
                             <td>{{ $product->total_qty }}</td>
                             <td>{{ $product->return_qty }}</td>
                             <td class="highlight-red">{{ $product->product->real_stock->quantity }}</td>
@@ -142,6 +148,7 @@
                             <td class="highlight-date">{{ \Carbon\Carbon::parse($sales_return->created_at)->format('d M Y h:i A') }}</td>
                             <td class="highlight-date">{{ \Carbon\Carbon::parse($sales_return->updated_at)->format('d M Y h:i A') }}</td>
                         </tr>
+                        <tr></tr>
                     @endforeach
                     </tbody>
                 </table>

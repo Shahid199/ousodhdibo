@@ -14,6 +14,7 @@ class Kernel extends HttpKernel
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
         \App\Http\Middleware\TrimStrings::class,
         \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
+        
     ];
 
     protected $routeMiddleware = [
@@ -27,6 +28,7 @@ class Kernel extends HttpKernel
         'throttle'         => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified'         => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'permissions'      => \App\Http\Middleware\Permissions::class,
+        'check.session' =>    \App\Http\Middleware\CheckSessionToken::class,
     ];
 
     protected $middlewareGroups = [

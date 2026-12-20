@@ -84,6 +84,12 @@
                     );
                     $(".status").select2();
                 }
+                if (title == 'Sale Price') {
+                    $(this).html(
+                        ' <input type="text" class="form-control sale_price" name="sale_price" placeholder="Sale Price" />'
+                    );
+                }
+                
                 if (title == 'Product ID') {
                     $(this).html(
                         ' <input type="text" class="form-control product_id" name="product_id" placeholder="Product ID" />'
@@ -118,10 +124,16 @@
                     }
                 },
                 columns: [{
-                        data: 'product_id'
+                        data: 'product_id',
+                          render: function (data, type, row) {
+                                return ` <a href="products/${data}/edit" target="_blank" rel="nofollow" style="font-weight: bold; color: green;font-size: 18px;">${data}</a>`;
+                        }
                     },
                     {
-                        data: 'product_name'
+                        data: 'product_name',
+                          render: function (data, type, row) {
+                                return ` <a href="#" style="color: black;font-size: 14px;">${data}</a>`;
+                        }
                     },
                     {
                         data: 'purchase_date',
@@ -149,8 +161,7 @@
                         }
                     },
                     {
-                        data: 'sale_price',
-                        searchable: false
+                        data: 'sale_price'
                     },
                     {
                         data: 'status'
@@ -184,6 +195,10 @@
             });
 
             $('a[data-toggle="tab"]').on('shown.bs.tab click', function(e) {
+                $($.fn.dataTable.tables(true)).DataTable()
+                    .columns.adjust();
+            });
+            $('.button-menu-mobile').on('click', function(e) {
                 $($.fn.dataTable.tables(true)).DataTable()
                     .columns.adjust();
             });

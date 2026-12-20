@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\DeliveryManCollectionController;
 use App\Http\Controllers\Admin\EmployeeDetailsController;
 use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\TransactionHeadController;
+use App\Http\Controllers\Admin\HolidayController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +26,11 @@ Auth::routes(['register' => false]);
 
 
 // All Ajax Query
+Route::get('/refresh-token', function () {
+    return response()->json(['token' => csrf_token()]);
+});
+
+
 
 Route::post('ajax/products', 'AjaxController@products')->name('ajax.products');
 Route::post('ajax/get-sales-data', 'AjaxController@salesData')->name('ajax.salesData');
@@ -48,6 +55,7 @@ Route::post('ajax/supplier', 'AjaxController@supplier')->name('ajax.supplier');
 Route::post('ajax/contact_person', 'AjaxController@contact_person')->name('ajax.contact_person');
 Route::post('ajax/employee', 'AjaxController@employee')->name('ajax.employee');
 Route::post('ajax/zone', 'AjaxController@zone')->name('ajax.zone');
+Route::post('ajax/area', 'AjaxController@area')->name('ajax.area');
 Route::post('ajax/delivery', 'AjaxController@delivery')->name('ajax.delivery');
 Route::post('ajax/activedelivery', 'AjaxController@activedelivery')->name('ajax.activedelivery');
 Route::post('ajax/customer_status', 'AjaxController@customer_status')->name('ajax.customer_status');
@@ -58,6 +66,74 @@ Route::get('ajax/render_modal', 'AjaxController@render_modal')->name('ajax.rende
 
 Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'middleware' => ['auth']], function () {
     Route::get('/', 'HomeController@index')->name('home');
+    
+    
+    Route::prefix('delivery-man-collections')
+        ->name('delivery-man-collections.')
+        ->controller('DeliveryManCollectionController')
+        ->group(function () {
+
+            // Collection dashboard
+            Route::get(
+                '/',
+                'index'
+            )->name('index');
+
+            // Save collection
+            Route::post(
+                '/',
+                'store'
+            )->name('store');
+
+            // Opening balance
+            Route::post(
+                '/opening-balance',
+                'openingBalance'
+            )->name('opening');
+
+            // Edit
+            Route::get(
+                '/edit/{id}',
+                'edit'
+            )->name('edit');
+
+            // Update
+            Route::put(
+                '/{id}',
+                'update'
+            )->name('update');
+
+            // Delete
+            Route::delete(
+                '/{id}',
+                'destroy'
+            )->name('destroy');
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | AJAX
+            |--------------------------------------------------------------------------
+            */
+
+            // Get delivery man's current due
+            Route::get(
+                '/ajax/due/{deliveryManId}',
+                'getDue'
+            )->name('due');
+
+            // Get toplist amount
+            Route::get(
+                '/ajax/toplist',
+                'getToplist'
+            )->name('toplist');
+        });
+
+    
+    
+    
+    
+    
 
     // Permissions
     Route::delete('permissions/destroy', 'PermissionsController@massDestroy')->name('permissions.massDestroy');
@@ -82,8 +158,15 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'mi
     Route::post('products/marge_product', 'ProductsController@marge_product')->name('products.marge_product');
     Route::get('products/stock_update', 'ProductsController@stock_update')->name('products.stock_update');
     Route::post('products/download', 'ProductsController@download')->name('products.download');
-
-
+    Route::get('products/load-company-products','ProductsController@loadCompanyProducts')->name('products.load_company_products');
+    Route::post('products/update-sale-price','ProductsController@updateSalePrice')->name('products.update_sale_price');
+    Route::get('products/sale-price-update','ProductsController@salePriceUpdatePage')->name('products.sale_price_update_page');
+    //holiday
+    Route::resource('holiday', 'HolidayController');
+    
+    Route::get('holiday-trash', 'HolidayController@trash')->name('holiday.trash');
+    Route::get('holiday-restore/{id}', 'HolidayController@restore')->name('holiday.restore');
+    Route::get('holiday-force-delete/{id}', 'HolidayController@forceDelete')->name('holiday.forceDelete');
 
     Route::resource('products', 'ProductsController');
 
@@ -228,8 +311,13 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'mi
     Route::post('invoice/update_discount', 'InvoiceController@update_discount')->name('invoice.update_discount');
     Route::post('invoice/mass_change_status', 'InvoiceController@mass_change_status')->name('invoice.mass_change_status');
     Route::post('invoice/re_change_status', 'InvoiceController@re_change_status')->name('invoice.re_change_status');
+    
 
     Route::get('invoice/all','InvoiceController@all')->name('invoice.all');
+    Route::get('invoice/print_merge','InvoiceController@print_merge')->name('invoice.print_merge');
+    
+    Route::get('invoice/invoice_edit/{id}','InvoiceController@invoice_edit')->name('invoice.invoice_edit')->middleware('permissions:invoice_data_edit');
+    Route::post('invoice/row_update','InvoiceController@row_update')->name('invoice.row_update')->middleware('permissions:invoice_data_edit');
     
     Route::resource('invoice', 'InvoiceController');
 
@@ -238,6 +326,17 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'mi
     Route::post('banner/media', 'BannerController@storeMedia')->name('banner.storeMedia');
     Route::post('banner/ckmedia', 'BannerController@storeCKEditorImages')->name('banner.storeCKEditorImages');
     Route::resource('banner', 'BannerController');
+    
+    Route::get('/test-banner', function() {
+    return view('banner', [
+        'logo_url' => 'https://sashealth.ltd/Curehealth.png',
+        'productUrl' => 'https://sashealth.ltd/storage/20288/product.png',
+        'mrp' => 120,
+        'discountPrice' => 99,
+        'banner_bg_color' => '#1E88E5',
+        'banner_text_color' => '#ffffff',
+    ]);
+});
 
     // Notification
     Route::delete('notification/destroy', 'NotificationController@massDestroy')->name('notification.massDestroy');
@@ -262,6 +361,7 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'mi
     Route::get('admin/requisition/{id}/purchase-executive', 'RequisitionController@purchaseExecutive')->name('requisition.purchase_executive');
     Route::post('requisition/export', 'RequisitionController@exportCsv')->name('requisition.exportCsv');
     Route::post('requisition/export_new', 'RequisitionController@exportCsvNew')->name('requisition.exportCsvNew');
+    Route::post('requisition/export_all', 'RequisitionController@exportCsvAll')->name('requisition.exportCsvAll');
     Route::get('requisition/print/{id}', 'RequisitionController@print')->name('requisition.print');
     Route::get('requisition/print_new/{id}', 'RequisitionController@printNew')->name('requisition.print_new');
     Route::get('requisition/printnew0/{id}', 'RequisitionController@printnew0')->name('requisition.printnew0');
@@ -277,8 +377,36 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'mi
     // Top list
 
     Route::resource('toplist', 'TopListController');
+    Route::post('toplist/generate_toplist', 'TopListController@generateToplist')->name('toplist.generateToplist');
+    Route::get('toplist/print_product/{id}', 'TopListController@print_product')->name('toplist.print_product');
 
     // Reports
+    
+    Route::get('reports/customer_ledger', 'ReportsController@customer_ledger')->name('reports.customer_ledger');
+    
+    Route::get('reports/purchase_product_report', 'ReportsController@purchase_product_report')->name('reports.purchase_product_report')->middleware('permissions:reports');
+    Route::get('reports/purchase_product_report_view', 'ReportsController@purchase_product_report_view')->name('reports.purchase_product_report_view')->middleware('permissions:reports');
+    
+    Route::get('reports/invoice_product_report', 'ReportsController@invoice_product_report')->name('reports.invoice_product_report')->middleware('permissions:reports');
+    Route::get('reports/invoice_product_report_view', 'ReportsController@invoice_product_report_view')->name('reports.invoice_product_report_view')->middleware('permissions:reports');
+    
+    Route::get('reports/product_last_sale_report', 'ReportsController@product_last_sale')->name('reports.product_last_sale_report')->middleware('permissions:reports');
+    Route::get('reports/product_last_sale_view', 'ReportsController@product_last_sale_view')->name('reports.product_last_sale_view')->middleware('permissions:reports');
+
+    Route::get('reports/pending_product', 'ReportsController@pending_product')->name('reports.pending_product')->middleware('permissions:reports');
+    Route::get('reports/pending_product_view', 'ReportsController@pending_product_view')->name('reports.pending_product_view')->middleware('permissions:reports');    
+    
+    
+    Route::get('reports/purchase_comparison_report', 'ReportsController@purchase_comparison_report')->name('reports.purchase_comparison_report')->middleware('permissions:reports');
+    Route::get('reports/purchase_comparison_report_view', 'ReportsController@purchase_comparison_report_view')->name('reports.purchase_comparison_report_view')->middleware('permissions:reports');
+
+    
+    Route::get('/prediction_report', 'ReportsController@prediction')->name('prediction_report');
+    Route::get('/prediction_view', 'ReportsController@prediction_view')->name('prediction_view');
+    
+    Route::get('reports/purchase_suggestion', 'ReportsController@purchaseSuggestionView')->name('reports.purchase_suggestion')->middleware('permissions:purchase_suggestion');
+    Route::get('reports/purchase_suggestion_data', 'ReportsController@purchaseSuggestionData')->name('reports.purchase_suggestion_data')->middleware('permissions:purchase_suggestion');
+    
     Route::get('reports/stock', 'ReportsController@stock')->name('reports.stock')->middleware('permissions:stock_access');
     Route::post('reports/stock_regenerate', 'ReportsController@stock_regenerate')->name('reports.stock_regenerate')->middleware('permissions:stock_access');
     Route::get('reports/order_sales', 'ReportsController@order_sales')->name('reports.order_sales')->middleware('permissions:reports');
@@ -300,8 +428,18 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'mi
     Route::get('reports/product_full_short_return_download', 'ReportsController@product_full_short_return_download')->name('reports.product_full_short_return_download')->middleware('permissions:reports');
     Route::get('reports/full_short_return', 'ReportsController@full_short_return')->name('reports.full_short_return')->middleware('permissions:reports');
     Route::get('reports/full_short_return_download', 'ReportsController@full_short_return_download')->name('reports.full_short_return_download')->middleware('permissions:reports');
+    
+    
     Route::get('reports/trial_balance', 'ReportsController@trial_balance')->name('reports.trial_balance')->middleware('permissions:reports');
     Route::get('reports/trial_balance_download', 'ReportsController@trial_balance_download')->name('reports.trial_balance_download')->middleware('permissions:reports');
+    
+    Route::get('reports/income_statement', 'ReportsController@incomeStatement')->name('reports.income_statement')->middleware('permissions:reports');
+    Route::get('reports/balance_sheet', 'ReportsController@balanceSheet')->name('reports.balance_sheet')->middleware('permissions:reports');
+    Route::get('reports/expense_report', 'ReportsController@expenseReport')->name('reports.expense_report')->middleware('permissions:reports');
+    
+    
+    
+    
     Route::get('reports/addtional_discount', 'ReportsController@addtional_discount')->name('reports.addtional_discount')->middleware('permissions:reports');
     Route::get('reports/addtional_discount_download', 'ReportsController@addtional_discount_download')->name('reports.addtional_discount_download')->middleware('permissions:reports');
     Route::get('reports/balance', 'ReportsController@balance')->name('reports.balance')->middleware('permissions:reports');
@@ -330,16 +468,30 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'mi
     Route::get('reports/products_return_download', 'ReportsController@products_return_download')->name('reports.products_return_download')->middleware('permissions:reports');
     Route::get('reports/prod_in_out', 'ReportsController@prod_in_out')->name('reports.prod_in_out')->middleware('permissions:reports');
     
-    Route::get('reports/product_ledger', 'ReportsController@product_ledger')->name('reports.product_ledger')->middleware('permissions:reports');
+    Route::get('reports/short_supply', 'ReportsController@shortSupplyReport')->name('reports.short_supply')->middleware('permissions:reports');
+    Route::get('reports/return_supply', 'ReportsController@returnSupplyReport')->name('reports.return_supply')->middleware('permissions:reports');
+    Route::get('reports/order-activity', 'ReportsController@orderActivityReport')->name('reports.order_activity')->middleware('permissions:reports');
+    Route::get('reports/purchase_rate_analysis', 'ReportsController@purchaseRateAnalysis')->name('reports.purchase_rate_analysis')->middleware('permissions:reports');
+
+    Route::get('reports/daily_stock', 'ReportsController@daily_stock')->name('reports.daily_stock')->middleware('permissions:reports');
+    
+    Route::get('reports/product_ledger', 'ReportsController@product_ledger')->name('reports.product_ledger')->middleware('permissions:ledger_report');
     Route::get('reports/product_ledger_download', 'ReportsController@product_ledger_download')->name('reports.product_ledger_download')->middleware('permissions:reports');
     
     Route::get('reports/balance_per_day', 'ReportsController@balance_per_day')->name('reports.balance_per_day')->middleware('permissions:reports');
     Route::get('reports/prediction', 'ReportsController@prediction')->name('reports.prediction')->middleware('permissions:reports');
     Route::get('reports/check_invoice', 'ReportsController@check_invoice')->name('reports.check_invoice')->middleware('permissions:reports');
+    Route::get('reports/customer_sales', 'ReportsController@customer_sales')->name('reports.customer_sales')->middleware('permissions:reports');
+    // Route::get('reports/shop_sales_download', 'ReportsController@shop_sales_download')->name('reports.shop_sales_download')->middleware('permissions:reports');
     // Settings
     Route::get('/settings/preorder', 'SiteSettingController@preOrder')->name('settings.preorder')->middleware('permissions:settings_all');
     Route::post('/settings/preorder', 'SiteSettingController@storePreOrder')->name('settings.preorder.post')->middleware('permissions:settings_all');
     Route::get('reports/user_transac_history', 'ReportsController@user_transac_history')->name('reports.user_transac_history')->middleware('permissions:transaction_access');
+
+    //offer
+    Route::resource('offer', 'OfferController');
+    // Route::get('/offer_customer','OfferCustomerController@index')->name('offer_customer.index');
+    Route::resource('offer_product', 'OfferProductController');
 
     // Customer
     Route::delete('customers/destroy', 'CustomerController@massDestroy')->name('customers.massDestroy');
@@ -359,6 +511,7 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'mi
         )->name('customers.product_show')->middleware('permissions:product_show_permission');
     Route::post('customers/product_show_save', 'CustomerController@product_show_save')->name('customers.product_show_save')->middleware('permissions:product_show_permission');
     Route::post('customers/updatemacstatus', 'CustomerController@updatemacstatus')->name('customers.updatemacstatus');
+    Route::put('customers/{customer}/updatedevicepermission', 'CustomerController@updatedevicepermission')->name('customers.updatedevicepermission')->middleware('permissions:device_permit');
     Route::resource('customers', 'CustomerController');
 
     // profile

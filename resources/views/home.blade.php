@@ -1,101 +1,156 @@
 @extends('layouts.admin')
 @section('styles')
 <style>
-    .chart-row {
-      display: flex;
-      justify-content: center;
-      gap: 30px;
-      flex-wrap: wrap; /* allows stacking on small screens */
-      margin-top: 2rem;
-    }
-    .chart-box {
-      flex: 1 1 45%;
-      background: #fff;
-      padding: 1rem;
-      border-radius: 16px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-      height: 500px; /* or adjust to your desired height */
-      overflow: auto;
-    }
-    .chart-container {
-      /*max-width: 100%;*/
-      /*background: #ffffff;*/
-      /*padding: 1rem;*/
-      /*border-radius: 16px;*/
-      /*box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);*/
-      /*margin: 2rem auto 2rem 5%;*/
-      display: flex;
-      justify-content: center; /* Horizontal center */
-      align-items: center;     /* Vertical center */
-      height: 50vh;   
-    }
-    .date-input-row {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 15px;
-      margin: 40px 0;
-      font-family: 'Segoe UI', sans-serif;
-      flex-wrap: wrap;
-    }
-    
-    .date-input-row label {
-      font-size: 15px;
-      font-weight: 600;
-      color: #2c3e50;
-    }
-    
-    .date-input-row input[type="date"] {
-      padding: 8px 12px;
-      font-size: 15px;
-      border: 1px solid #ccc;
-      border-radius: 8px;
-      outline: none;
-      background-color: #f9f9f9;
-      transition: border-color 0.3s, box-shadow 0.3s;
-    }
-    
-    .date-input-row input[type="date"]:focus {
-      border-color: #3498db;
-      box-shadow: 0 0 5px rgba(52, 152, 219, 0.4);
-    }
-    
-    .custom-bold-btn {
-      padding: 9px 16px;
-      font-size: 15px;
-      font-weight: 700;
-      color: #fff;
-      background-color: #3498db;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background-color 0.3s, transform 0.2s;
-    }
-    
-    .custom-bold-btn:hover {
-      background-color: #2980b9;
-      transform: translateY(-1px);
-    }
-    
-    .loader {
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          transform: translate(-50%, -50%);
-          border: 4px solid #f3f3f3; /* Light grey */
-          border-top: 4px solid #3498db; /* Blue */
-          border-radius: 50%;
-          width: 50px;
-          height: 50px;
-          animation: spin 2s linear infinite;
-        }
-        
-        @keyframes spin {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
-        }
+    :root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --shadow: 0 8px 24px rgba(0,0,0,0.08);
+}
 
-    </style>
+/* =========================
+   GLOBAL DASHBOARD STYLE
+========================= */
+body {
+    background: var(--bg);
+    color: var(--text);
+}
+
+/* =========================
+   CHART GRID
+========================= */
+.chart-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 24px;
+    margin-top: 24px;
+    padding: 10px;
+}
+
+/* =========================
+   CHART BOX CARD
+========================= */
+.chart-box {
+    background: var(--card);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    padding: 18px;
+    height: 520px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    transition: all 0.3s ease;
+}
+
+.chart-box:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.12);
+}
+
+/* =========================
+   CHART CENTER AREA
+========================= */
+.chart-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 50vh;
+    background: linear-gradient(145deg, #ffffff, #f8fafc);
+    border-radius: 16px;
+}
+
+/* =========================
+   DATE FILTER BAR
+========================= */
+.date-input-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin: 30px 0;
+    flex-wrap: wrap;
+    background: var(--card);
+    padding: 14px 18px;
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+}
+
+.date-input-row label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.date-input-row input[type="date"] {
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #f9fafb;
+    outline: none;
+    transition: 0.2s;
+}
+
+.date-input-row input[type="date"]:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+}
+
+/* =========================
+   BUTTON STYLE
+========================= */
+.custom-bold-btn {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 9px 18px;
+    font-weight: 600;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.25s;
+}
+
+.custom-bold-btn:hover {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
+}
+
+/* =========================
+   LOADER (MODERN SPINNER)
+========================= */
+.loader {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 4px solid #e5e7eb;
+    border-top: 4px solid var(--primary);
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* =========================
+   MOBILE OPTIMIZATION
+========================= */
+@media (max-width: 768px) {
+    .chart-box {
+        height: auto;
+        min-height: 420px;
+    }
+
+    .date-input-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+</style>
 @endsection
 @section('content')
 

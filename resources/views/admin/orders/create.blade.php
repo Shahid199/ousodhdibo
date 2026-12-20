@@ -214,12 +214,26 @@
                 order_date.css('border', '1px solid #ced4da');
 
 
-                if (shop_id.val() == '') {
-                    toastr.error('Shop Should Not Be Empty');
-                    shop_id.closest('.form-group').find('.select2-selection').css('border', '1px solid red');
-                    return;
-                }
-                shop_id.closest('.form-group').find('.select2-selection').css('border', '1px solid #ced4da');
+                // if (shop_id.val() == '') {
+                //     toastr.error('Shop Should Not Be Empty');
+                //     shop_id.closest('.form-group').find('.select2-selection').css('border', '1px solid red');
+                //     return;
+                // }
+                // shop_id.closest('.form-group').find('.select2-selection').css('border', '1px solid #ced4da');
+                
+                   if (!shop_id.val()) {
+                        toastr.error('Shop Should Not Be Empty');
+                
+                        shop_id.next('.select2-container')
+                            .find('.select2-selection')
+                            .css('border', '1px solid red');
+                
+                        shop_id.select2('open');
+                        return;
+                    }
+                    shop_id.next('.select2-container')
+                        .find('.select2-selection')
+                        .css('border', '1px solid #ced4da');
 
 
                 if (productCount == 0) {

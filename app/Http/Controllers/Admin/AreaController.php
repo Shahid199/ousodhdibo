@@ -7,6 +7,7 @@ use App\Http\Requests\MassDestroyAreaRequest;
 use App\Http\Requests\StoreAreaRequest;
 use App\Http\Requests\UpdateAreaRequest;
 use App\Models\Area;
+use App\Models\DeliveryMan;
 use Gate;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -59,7 +60,9 @@ class AreaController extends Controller
                     return '<button class="btn btn-xs btn-danger status-update" data-status="Active" '.$editArea.' value="'.$row->id.'">Inactive</button>';
                 }
             });
-
+            $table->editColumn('delivery', function ($row) {
+                return $row->delivery && $row->delivery->name ? $row->delivery->name.' '. $row->delivery->code: 'Not Assigned';
+            });
             $table->rawColumns(['actions', 'placeholder','status']);
 
             return $table->make(true);
@@ -71,13 +74,17 @@ class AreaController extends Controller
     public function create()
     {
         abort_if(Gate::denies('area_create'), Response::HTTP_FORBIDDEN, '403 Forbidden');
-
-        return view('admin.areas.create');
+        $delivery = DeliveryMan::pluck('name','id');
+        return view('admin.areas.create', compact('delivery'));
     }
 
     public function store(StoreAreaRequest $request)
     {
-        $area = Area::create($request->all());
+        // $area = Area::create($request->all());
+        $area = new Area();
+        $area->area_name = $request->area_name;
+        $area->delivery_man_id = $request->delivery;
+        $area->save();
 
         return redirect()->route('admin.areas.index');
     }
@@ -85,13 +92,16 @@ class AreaController extends Controller
     public function edit(Area $area)
     {
         abort_if(Gate::denies('area_edit'), Response::HTTP_FORBIDDEN, '403 Forbidden');
-
-        return view('admin.areas.edit', compact('area'));
+        $delivery = DeliveryMan::where('status','Active')->pluck('name','id');
+        return view('admin.areas.edit', compact('area','delivery'));
     }
 
     public function update(UpdateAreaRequest $request, Area $area)
     {
-        $area->update($request->all());
+        // $area->update($request->all());
+        $area->area_name = $request->area_name;
+        $area->delivery_man_id = $request->delivery;
+        $area->save();
 
         return redirect()->route('admin.areas.index');
     }

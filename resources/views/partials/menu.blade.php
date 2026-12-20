@@ -1,12 +1,146 @@
-x<div class="left-side-menu">
+<style>
+/* ===============================
+   SIDEBAR BACKGROUND
+=============================== */
+.left-side-menu {
+    background: linear-gradient(180deg, #0f172a 0%, #54beaf 100%);
+}
+
+/* ===============================
+   BASE MENU ITEM (BOX STYLE)
+=============================== */
+#sidebar-menu ul li a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    margin: 6px 10px;
+    border-radius: 12px;
+
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 500;
+
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+
+    transition: all 0.25s ease;
+    position: relative;
+    backdrop-filter: blur(6px);
+}
+
+/* ===============================
+   HOVER (BOX LIFT + DARK NAVY)
+=============================== */
+#sidebar-menu ul li a:hover {
+    background-color: #0b1f3a;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.25);
+    border-color: rgba(96, 165, 250, 0.4);
+    color: #ffffff !important;
+}
+
+/* ICON ON HOVER */
+#sidebar-menu ul li a:hover i {
+    color: #60a5fa !important;
+}
+
+/* ===============================
+   ACTIVE STATE (GLOW BOX)
+=============================== */
+#sidebar-menu ul li a.active {
+    background: rgba(59, 130, 246, 0.25);
+    border: 1px solid rgba(59, 130, 246, 0.5);
+    box-shadow: 0 0 0 1px rgba(59,130,246,0.2),
+                0 8px 18px rgba(0,0,0,0.25);
+}
+
+/* ACTIVE LEFT GLOW BAR */
+#sidebar-menu ul li a.active::before {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 20%;
+    height: 60%;
+    width: 4px;
+    background: #60a5fa;
+    border-radius: 10px;
+}
+
+/* ===============================
+   SUBMENU (INDENTED BOXES)
+=============================== */
+#sidebar-menu .nav-second-level li a {
+    margin: 4px 20px;
+    padding: 10px 12px;
+    font-size: 14px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.04);
+}
+
+/* SUBMENU HOVER */
+#sidebar-menu .nav-second-level li a:hover {
+    background-color: #0b1f3a;
+    transform: translateX(4px);
+}
+
+/* ===============================
+   PARENT OPEN STATE
+=============================== */
+#sidebar-menu ul li.menu-open > a,
+#sidebar-menu ul li.menuitem-active > a {
+    background: rgba(255,255,255,0.10);
+}
+
+/* ===============================
+   ICONS
+=============================== */
+#sidebar-menu ul li a i {
+    font-size: 16px;
+    width: 22px;
+    text-align: center;
+}
+
+/* ===============================
+   SPACING
+=============================== */
+#sidebar-menu ul li {
+    margin: 2px 0;
+}
+
+/* ===============================
+   ARROW ANIMATION
+=============================== */
+.menu-arrow {
+    transition: transform 0.3s ease;
+}
+
+li.menu-open > a .menu-arrow {
+    transform: rotate(90deg);
+}
+
+/* ===============================
+   SCROLLBAR (CLEAN DARK)
+=============================== */
+[data-simplebar]::-webkit-scrollbar {
+    width: 6px;
+}
+
+[data-simplebar]::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.15);
+    border-radius: 10px;
+}
+
+[data-simplebar]::-webkit-scrollbar-thumb:hover {
+    background: rgba(255,255,255,0.3);
+}
+</style>
+<div class="left-side-menu">
 
     <div class="h-100" data-simplebar>
         <!--- Sidemenu -->
         <div id="sidebar-menu">
-
             <ul id="side-menu">
-
-
                 @can('user_management_access')
                     <li
                         class="{{ request()->is('admin/permissions*') ? 'menu-open' : '' }} {{ request()->is('admin/roles*') ? 'menu-open' : '' }} {{ request()->is('admin/users*') ? 'menu-open' : '' }}">
@@ -54,6 +188,7 @@ x<div class="left-side-menu">
 
                     </li>
                 @endcan
+                
                 @can('product_access')
                     <li
                         class="{{ request()->is('admin/products*') ? 'menuitem-active' : '' }} {{ request()->is('admin/manufacturing-companies*') ? 'menuitem-active' : '' }} {{ request()->is('admin/product-forms*') ? 'menuitem-active' : '' }}">
@@ -94,6 +229,107 @@ x<div class="left-side-menu">
                                         class="nav-link {{ request()->is('admin/product-generics') || request()->is('admin/product-generics/*') ? 'active' : '' }}">
                                         <span>
                                             {{ trans('cruds.productGeneric.title') }}
+                                        </span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                @endcan
+@can('account_access')
+    <li
+        class="{{ request()->is('admin/reports/trial_balance*') ? 'menuitem-active' : '' }}">
+
+        <a href="#accounts" data-toggle="collapse">
+            <i class="fa-fw nav-icon fas fa-calculator"></i>
+            <span>
+                Accounts
+            </span>
+            <span class="menu-arrow"></span>
+        </a>
+
+        <div class="collapse {{ request()->is('admin/reports/trial_balance*') ? 'show' : '' }}"
+            id="accounts">
+
+            <ul class="nav-second-level">
+
+                {{-- Accounts Panel --}}
+                <li>
+                    <a href="https://account.sashealth.ltd"
+                        target="_self"
+                        class="nav-link">
+                        <span>
+                            Accounts Panel
+                        </span>
+                    </a>
+                </li>
+
+                {{-- Trial Balance --}}
+                <li>
+                    <a href="{{ route('admin.reports.trial_balance') }}"
+                        class="nav-link {{ request()->is('admin/reports/trial_balance') || request()->is('admin/reports/trial_balance/*') ? 'active' : '' }}">
+                        <span>
+                            Trial Balance
+                        </span>
+                    </a>
+                </li>
+                
+                <li>
+                    <a href="{{ route('admin.reports.income_statement') }}"
+                        class="nav-link {{ request()->is('admin/reports/income_statement') || request()->is('admin/reports/income_statement/*') ? 'active' : '' }}">
+                        <span>
+                           Income Statement
+                        </span>
+                    </a>
+                </li>
+                
+                <li>
+                    <a href="{{ route('admin.reports.balance_sheet') }}"
+                        class="nav-link {{ request()->is('admin/reports/balance_sheet') || request()->is('admin/reports/balance_sheet/*') ? 'active' : '' }}">
+                        <span>
+                           Balance Sheet
+                        </span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('admin.delivery-man-collections.index') }}"
+                        class="nav-link {{ request()->is('admin/delivery-man-collections') || request()->is('admin/delivery-man-collections*') ? 'active' : '' }}">
+                        <span>
+                           Cash & Bank Settlement
+                        </span>
+                    </a>
+                </li>
+
+            </ul>
+        </div>
+    </li>
+@endcan
+                
+                
+                @can('offer_access')
+                    <li
+                        class="{{ request()->is('admin/offer*') ? 'menuitem-active' : '' }} {{ request()->is('admin/offer_product*') ? 'menuitem-active' : '' }} }}">
+                        <a href="#offers" data-toggle="collapse">
+                            <i class="fa-fw nav-icon fa fa-gift"></i>
+                            <span>
+                                Offers
+                            </span>
+                            <span class="menu-arrow"></span>
+                        </a>
+                        <div class="collapse {{ request()->is('admin/offer*') ? 'show' : '' }} {{ request()->is('admin/offer_product*') ? 'show' : '' }}"
+                            id="offers">
+                            <ul class="nav-second-level">
+                                <li>
+                                    <a href="{{ route('admin.offer.index') }}"
+                                        class="nav-link {{ request()->is('admin/offer') || request()->is('admin/offer/*') ? 'active' : '' }}">
+                                        <span>Customer Offer</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('admin.offer_product.index') }}"
+                                        class="nav-link {{ request()->is('admin/offer_product') || request()->is('admin/offer_product/*') ? 'active' : '' }}">
+                                        <span>
+                                            Product Offer
                                         </span>
                                     </a>
                                 </li>
@@ -142,7 +378,20 @@ x<div class="left-side-menu">
                         </a>
                     </li>
                 @endcan
+                
+                @can('holiday')
+                    <li class="{{ request()->is('admin/holiday*') ? 'menu-open menuitem-active' : '' }} ">
+                        <a href="{{ route('admin.holiday.index') }}"
+                            class="{{ request()->is('admin/holiday') || request()->is('admin/holiday/*') ? 'active' : '' }}">
+                            <i class="fa-fw nav-icon fa fa-shopping-basket">
 
+                            </i>
+                            <span>
+                                Holiday
+                            </span>
+                        </a>
+                    </li>
+                @endcan
                 @can('purchase_access')
                     <li class="{{ request()->is('admin/purchase') ? 'menu-open menuitem-active' : '' }} ">
                         <a href="{{ route('admin.purchase.index') }}"
@@ -169,19 +418,19 @@ x<div class="left-side-menu">
                         </a>
                     </li>
                 @endcan
-                @can('purchase_temp_access')
-                    <li class="{{ request()->is('admin/purchase_temp*') ? 'menu-open menuitem-active' : '' }} ">
-                        <a href="{{ route('admin.purchase_temp.GetPurchaseTemp') }}"
-                            class="{{ request()->is('admin/purchase_temp') || request()->is('admin/purchase_temp/*') ? 'active' : '' }}">
-                            <i class="fa-fw nav-icon fa fa-gift">
+                <!--@can('purchase_temp_access')-->
+                <!--    <li class="{{ request()->is('admin/purchase_temp*') ? 'menu-open menuitem-active' : '' }} ">-->
+                <!--        <a href="{{ route('admin.purchase_temp.GetPurchaseTemp') }}"-->
+                <!--            class="{{ request()->is('admin/purchase_temp') || request()->is('admin/purchase_temp/*') ? 'active' : '' }}">-->
+                <!--            <i class="fa-fw nav-icon fa fa-gift">-->
 
-                            </i>
-                            <span>
-                                purchase_temp
-                            </span>
-                        </a>
-                    </li>
-                @endcan
+                <!--            </i>-->
+                <!--            <span>-->
+                <!--                purchase_temp-->
+                <!--            </span>-->
+                <!--        </a>-->
+                <!--    </li>-->
+                <!--@endcan-->
                 @can('stock_access')
                     <li class="{{ request()->is('admin/real_stock') ? 'menu-open menuitem-active' : '' }} ">
                         <a href="{{ route('admin.real_stock.index') }}"
@@ -191,6 +440,17 @@ x<div class="left-side-menu">
                             </i>
                             <span>
                                 Real Stock
+                            </span>
+                        </a>
+                    </li>
+                @endcan
+                @can('stock_access')
+                <li class="{{ request()->is('admin/report/daily_stock') ? 'menu-open menuitem-active' : '' }} ">
+                        <a href="{{ route('admin.reports.daily_stock') }}"
+                            class="{{ request()->is('admin/report/daily_stock') || request()->is('admin/report/daily_stock*') ? 'active' : '' }}">
+                            <i class="fa-fw nav-icon fa fa-capsules"></i>
+                            <span>
+                                Daily Stock
                             </span>
                         </a>
                     </li>
@@ -326,29 +586,8 @@ x<div class="left-side-menu">
                                 </li>
                                 @endcan
                             </ul>
-                
-                    <!--<li class="{{ request()->is('admin/invoice*') ? 'menu-open menuitem-active' : '' }} ">-->
-                    <!--    <a href="{{ route('admin.invoice.index') }}"-->
-                    <!--        class="nav-link {{ request()->is('admin/invoice') || request()->is('admin/invoice/*') ? 'active' : '' }}">-->
-                    <!--        <i class="fa-fw nav-icon fas fa-receipt"></i>-->
-                    <!--        <span>-->
-                    <!--            Invoice-->
-                    <!--        </span>-->
-                    <!--    </a>-->
-                    <!--</li>-->
-                    <!--@can('sales_return_access')-->
-                    <!--    <li class="{{ request()->is('admin/sales_return') ? 'menu-open menuitem-active' : '' }} ">-->
-                    <!--        <a href="{{ route('admin.sales_return.index') }}"-->
-                    <!--            class="{{ request()->is('admin/sales_return') || request()->is('admin/sales_return/') ? 'active' : '' }}">-->
-                    <!--            <i class="fa-fw nav-icon fa fa-gift">-->
-    
-                    <!--            </i>-->
-                    <!--            <span>-->
-                    <!--                Sales Return-->
-                    <!--            </span>-->
-                    <!--        </a>-->
-                    <!--    </li>-->
-                    <!--@endcan-->
+                        </div>
+                    </li>
                 @endcan
                 @can('toplist_access')
                     <li class="{{ request()->is('admin/toplist*') ? 'menu-open menuitem-active' : '' }} ">
@@ -361,7 +600,41 @@ x<div class="left-side-menu">
                         </a>
                     </li>
                 @endcan
+                @can('purchase_suggestion')
+                    <li class="nav-item">
+                        <a href="{{ route('admin.reports.purchase_suggestion') }}"
+                            class="nav-link {{ request()->is('admin/reports/purchase_suggestion') ? 'active' : '' }}">
+                            <i class="fa-fw nav-icon fas fa-industry"></i>
+                            <span>
+                                Purchase Order
+                            </span>
+                        </a>
+                    </li>
+                @endcan
+                @can('prediction')
+                    <li class="nav-item">
+                        <a href="{{ route('admin.prediction_view') }}"
+                            class="nav-link {{ request()->is('admin/prediction_view') ? 'active' : '' }}">
+                            <i class="fa-fw nav-icon fas fa-chart-bar"></i>
+                            <span>
+                                Prediction
+                            </span>
+                        </a>
+                    </li>
+                @endcan
                 {{-- Reports Begin --}}
+                @can('ledger_report')
+                    <li class="nav-item">
+                        <a href="{{ route('admin.reports.product_ledger') }}"
+                            class="nav-link {{ request()->is('admin/reports/product_ledger') ? 'active' : '' }}">
+                            <span>
+                              product_ledger
+                            </span>
+                        </a>
+                    </li>
+                @endcan
+                
+                
                 @can('reports')
                     <li class="{{ request()->is('admin/reports*') ? 'menu-open' : '' }}">
                         <a href="#reports" data-toggle="collapse">
@@ -373,119 +646,127 @@ x<div class="left-side-menu">
                         </a>
                         <div class="collapse" id="reports">
                             <ul class="nav-second-level">
-                                <!--@can('stock_access')-->
-                                <!--    <li>-->
-                                <!--        <a href="{{ route('admin.reports.stock') }}"-->
-                                <!--            class="{{ request()->is('admin/reports/stock') ? 'active' : '' }}">-->
-                                <!--            <span>-->
-                                <!--                {{ trans('cruds.reports.stock') }}-->
-                                <!--            </span>-->
-                                <!--        </a>-->
-                                <!--    </li>-->
-                                <!--@endcan-->
+                                <li>
+                                    <a href="#sales_report" data-toggle="collapse">
+                                        <span>
+                                            Sales Report
+                                        </span>
+                                        <span class="menu-arrow"></span>
+                                    </a>
+                                    <div class="collapse" id="sales_report">
+                                        <ul class="nav-second-level">
+                                            <li class="nav-item">
+                                                <a href="{{ route('admin.reports.customer_sales') }}"
+                                                    class="nav-link {{ request()->is('admin/reports/customer_sales') ? 'active' : '' }}">
+                                                    <span>
+                                                      Customer Sales
+                                                    </span>
+                                                </a>
+                                            </li>
+                                            <li class="nav-item">
+                                                <a href="{{ route('admin.reports.deliveryman_profit_summary') }}"
+                                                    class="nav-link {{ request()->is('admin/reports/deliveryman_profit_summary') ? 'active' : '' }}">
+                                                    <span>
+                                                        Delv. Man Sales Report 
+                                                    </span>
+                                                </a>
+                                            </li>
+                                            <li class="nav-item">
+                                                <a href="{{ route('admin.reports.invoice_sales') }}"
+                                                    class="nav-link {{ request()->is('admin/reports/invoice_sales') ? 'active' : '' }}">
+                                                    <span>
+                                                        Invoice/Shop Sales Report
+                                                    </span>
+                                                </a>
+                                            </li>
+                                            <li class="nav-item">
+                                                <a href="{{ route('admin.reports.product_sales') }}"
+                                                    class="nav-link {{ request()->is('admin/reports/product_sales') ? 'active' : '' }}">
+                                                    <span>
+                                                        Product Sales Report
+                                                    </span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </li>
+                                <li>
+                                    <a href="#product_report" data-toggle="collapse">
+                                        <span>
+                                            Product Report
+                                        </span>
+                                        <span class="menu-arrow"></span>
+                                    </a>
+                                    <div class="collapse" id="product_report">
+                                        <ul class="nav-second-level">
+                                            <li class="nav-item">
+                                                <a href="{{ route('admin.reports.purchase_product_report_view') }}"
+                                                    class="nav-link {{ request()->is('admin/reports/purchase_product_report_view') ? 'active' : '' }}">
+                                                    <span>
+                                                        Product Purchase Report
+                                                    </span>
+                                                </a>
+                                            </li>
+                                            <li class="nav-item">
+                                                <a href="{{ route('admin.reports.invoice_product_report_view') }}"
+                                                    class="nav-link {{ request()->is('admin/reports/invoice_product_report_view') ? 'active' : '' }}">
+                                                    <span>
+                                                        Product Invoice Report
+                                                    </span>
+                                                </a>
+                                            </li>
+                                            <li class="nav-item">
+                                                <a href="{{ route('admin.reports.short_supply') }}"
+                                                    class="nav-link {{ request()->is('admin/reports/short_supply') ? 'active' : '' }}">
+                                                    <span>
+                                                        product Short Report
+                                                    </span>
+                                                </a>
+                                            </li>
+                                            <li class="nav-item">
+                                                <a href="{{ route('admin.reports.return_supply') }}"
+                                                    class="nav-link {{ request()->is('admin/reports/return_supply') ? 'active' : '' }}">
+                                                    <span>
+                                                        product Return Report
+                                                    </span>
+                                                </a>
+                                            </li>
+                                            <li class="nav-item">
+                                                <a href="{{ route('admin.reports.product_profit') }}"
+                                                    class="nav-link {{ request()->is('admin/reports/product_profit') ? 'active' : '' }}">
+                                                    <span>
+                                                        <!--{{__('cruds.reports.report')}}-->
+                                                        Product_Profit/Loss Report 
+                                                    </span>
+                                                </a>
+                                            </li>
+                                            
+                                        </ul>
+                                    </div>
+                                </li>
                                 
-                                <!--<li>-->
-                                <!--    <a href="{{ route('admin.reports.order_sales') }}"-->
-                                <!--        class="{{ request()->is('admin/reports/order_sales') ? 'active' : '' }}">-->
-                                <!--        <span>-->
-                                <!--            {{ trans('cruds.reports.order_sales') }} Report-->
-                                <!--        </span>-->
-                                <!--    </a>-->
-                                <!--</li>-->
-                                {{-- @endcan --}}
-                                {{-- @can('role_access') --}}
-                        <li class="nav-item">
-                                    <a href="{{ route('admin.reports.product_ledger') }}"
-                                        class="nav-link {{ request()->is('admin/reports/product_ledger') ? 'active' : '' }}">
-                                        <span>
-                                          product_ledger
-                                        </span>
-                                    </a>
-                        </li>
-                        <li>
-                            <a href="#sales_report" data-toggle="collapse">
-                                <span>
-                                    Sales Report
-                                </span>
-                                <span class="menu-arrow"></span>
-                            </a>
-                            <div class="collapse" id="sales_report">
-                                <ul class="nav-second-level">
-                                    <li class="nav-item">
-                                        <a href="{{ route('admin.reports.deliveryman_profit') }}"
-                                            class="nav-link {{ request()->is('admin/reports/deliveryman_profit') ? 'active' : '' }}">
-                                            <span>
-                                                <!--{{__('cruds.reports.report')}}-->
-                                                Toplist Sales Report 
-                                            </span>
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a href="{{ route('admin.reports.deliveryman_profit_summary') }}"
-                                            class="nav-link {{ request()->is('admin/reports/deliveryman_profit_summary') ? 'active' : '' }}">
-                                            <span>
-                                                <!--{{__('cruds.reports.report')}}-->
-                                                Delv. Man Sales Report 
-                                            </span>
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a href="{{ route('admin.reports.deliveryman_profit_summary_db') }}"
-                                            class="nav-link {{ request()->is('admin/reports/deliveryman_profit_summary_db') ? 'active' : '' }}">
-                                            <span>
-                                                <!--{{__('cruds.reports.report')}}-->
-                                                Delv. Man Sales Report(DB) 
-                                            </span>
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a href="{{ route('admin.reports.invoice_sales') }}"
-                                            class="nav-link {{ request()->is('admin/reports/invoice_sales') ? 'active' : '' }}">
-                                            <span>
-                                                Invoice/Shop Sales Report
-                                            </span>
-                                        </a>
-                                    </li>
-                                        <li class="nav-item">
-                                            <a href="{{ route('admin.reports.product_sales') }}"
-                                                class="nav-link {{ request()->is('admin/reports/product_sales') ? 'active' : '' }}">
-                                                <span>
-                                                    Product Sales Report
-                                                </span>
-                                            </a>
-                                        </li>
-                                        <li class="nav-item">
-                                    <a href="{{ route('admin.reports.check_invoice') }}"
-                                        class="nav-link {{ request()->is('admin/reports/check_invoice') ? 'active' : '' }}">
-                                        <span>
-                                            Check Invoice Report
-                                        </span>
-                                    </a>
-                                </li>
-                                </ul>
-                            </li>
+                                
                                 <li class="nav-item">
-                                    <a href="{{ route('admin.reports.full_short_return') }}"
-                                        class="nav-link {{ request()->is('admin/reports/full_short_return') ? 'active' : '' }}">
+                                    <a href="{{ route('admin.reports.pending_product_view') }}"
+                                        class="nav-link {{ request()->is('admin/reports/pending_product_view') ? 'active' : '' }}">
                                         <span>
-                                            Inv. Full S/R Report
+                                           Pending Product Requisition
                                         </span>
                                     </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a href="{{ route('admin.reports.addtional_discount') }}"
-                                        class="nav-link {{ request()->is('admin/reports/addtional_discount') ? 'active' : '' }}">
+                                    <a href="{{ route('admin.reports.product_last_sale_view') }}"
+                                        class="nav-link {{ request()->is('admin/reports/product_last_sale_view') ? 'active' : '' }}">
                                         <span>
-                                           Add. Disc. Report
+                                           Slow Moving Stock Report
                                         </span>
                                     </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a href="{{ route('admin.reports.toplist_due') }}"
-                                        class="nav-link {{ request()->is('admin/reports/toplist_due') ? 'active' : '' }}">
+                                    <a href="{{ route('admin.reports.order_activity') }}"
+                                        class="nav-link {{ request()->is('admin/reports/order-activity') ? 'active' : '' }}">
                                         <span>
-                                            <!--{{__('cruds.reports.report')}}-->
-                                            Toplist Due Report 
+                                           Order Activity Report
                                         </span>
                                     </a>
                                 </li>
@@ -497,144 +778,19 @@ x<div class="left-side-menu">
                                         </span>
                                     </a>
                                 </li>
-                                <!--<li class="nav-item">-->
-                                <!--    <a href="{{ route('admin.reports.toplist') }}"-->
-                                <!--        class="nav-link {{ request()->is('admin/reports/toplist') ? 'active' : '' }}">-->
-                                <!--        <span>-->
-                                <!--            {{ trans('cruds.reports.toplist') }} Sales Report-->
-                                <!--        </span>-->
-                                <!--    </a>-->
-                                <!--</li>-->
-                                
-                        <li>
-                            <a href="#product_report" data-toggle="collapse">
-                                <span>
-                                    Product Report
-                                </span>
-                                <span class="menu-arrow"></span>
-                            </a>
-                            <div class="collapse" id="product_report">
-                                <ul class="nav-second-level">
-                                    <li class="nav-item">
-                                        <a href="{{ route('admin.reports.products_short_return') }}"
-                                            class="nav-link {{ request()->is('admin/reports/products_short_return') ? 'active' : '' }}">
-                                            <span>
-                                                product Short Report
-                                            </span>
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a href="{{ route('admin.reports.products_return') }}"
-                                            class="nav-link {{ request()->is('admin/reports/products_return') ? 'active' : '' }}">
-                                            <span>
-                                                product Return Report
-                                            </span>
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a href="{{ route('admin.reports.product_profit') }}"
-                                            class="nav-link {{ request()->is('admin/reports/product_profit') ? 'active' : '' }}">
-                                            <span>
-                                                <!--{{__('cruds.reports.report')}}-->
-                                                Product_Profit/Loss Report 
-                                            </span>
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a href="{{ route('admin.reports.prod_in_out') }}"
-                                            class="nav-link {{ request()->is('admin/reports/prod_in_out') ? 'active' : '' }}">
-                                            <span>
-                                                <!--{{__('cruds.reports.report')}}-->
-                                                Product In/Out Report 
-                                            </span>
-                                        </a>
-                                    </li>
-                                </ul>
-                            </div>
-                        </li>
-                                <!--<li class="nav-item">-->
-                                <!--    <a href="{{ route('admin.reports.shop') }}"-->
-                                <!--        class="nav-link {{ request()->is('admin/reports/shop') ? 'active' : '' }}">-->
-                                <!--        <span>-->
-                                <!--            {{ trans('cruds.reports.shop') }} Report-->
-                                <!--        </span>-->
-                                <!--    </a>-->
-                                <!--</li>-->
-                                <!--{{-- <li class="nav-item">-->
-                                <!--    <a href="{{ route('admin.reports.short_return') }}"-->
-                                <!--        class="nav-link {{ request()->is('admin/reports/short_return') ? 'active' : '' }}">-->
-                                <!--        <span>-->
-                                <!--            Order {{ trans('cruds.reports.short_return') }} Report-->
-                                <!--        </span>-->
-                                <!--    </a>-->
-                                <!--</li> --}}-->
-                                <!--<li class="nav-item">-->
-                                <!--    <a href="{{ route('admin.reports.product_short_return') }}"-->
-                                <!--        class="nav-link {{ request()->is('admin/reports/product_short_return') ? 'active' : '' }}">-->
-                                <!--        <span>-->
-                                <!--            Shop Full {{ trans('cruds.reports.short_return') }} Report-->
-                                <!--        </span>-->
-                                <!--    </a>-->
-                                <!--</li>-->
-                                <!--<li class="nav-item">-->
-                                <!--    <a href="{{ route('admin.reports.product_full_short_return') }}"-->
-                                <!--        class="nav-link {{ request()->is('admin/reports/product_full_short_return') ? 'active' : '' }}">-->
-                                <!--        <span>-->
-                                <!--            Product Full {{ trans('cruds.reports.short_return') }} Report-->
-                                <!--        </span>-->
-                                <!--    </a>-->
-                                <!--</li>-->
-                        <li>
-                            <a href="#trx_report" data-toggle="collapse">
-                                <span>
-                                    Trx. Report
-                                </span>
-                                <span class="menu-arrow"></span>
-                            </a>
-                            <div class="collapse" id="trx_report">
-                                <ul class="nav-second-level">
-                                    <li class="nav-item">
-                                        <a href="{{ route('admin.reports.balance') }}"
-                                            class="nav-link {{ request()->is('admin/reports/balance') ? 'active' : '' }}">
-                                            <span>
-                                                Balance Report
-                                            </span>
-                                        </a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a href="{{ route('admin.reports.trial_balance') }}"
-                                            class="nav-link {{ request()->is('admin/reports/trial_balance') ? 'active' : '' }}">
-                                            <span>
-                                                Trial Balance  Report
-                                            </span>
-                                        </a>
-                                    </li>
-                            </ul>
-                        </li>
-                                <!--<li class="nav-item">-->
-                                <!--    <a href="{{ route('admin.reports.deliveryman_profit') }}"-->
-                                <!--        class="nav-link {{ request()->is('admin/reports/deliveryman_profit') ? 'active' : '' }}">-->
-                                <!--        <span>-->
-                                <!--            {{ __('cruds.deliveryMan.title') . ' ' . __('global.wise') . ' ' . __('global.profit') }}-->
-                                <!--        </span>-->
-                                <!--    </a>-->
-                                <!--</li>-->
-                                <!--<li class="nav-item">-->
-                                <!--    <a href="{{ route('admin.reports.total_sales_summary') }}"-->
-                                <!--        class="nav-link {{ request()->is('admin/reports/total_sales_summary') ? 'active' : '' }}">-->
-                                <!--        <span>-->
-                                            <!--{{__('cruds.reports.report')}}-->
-                                <!--            Total Sales Summary Report-->
-                                <!--        </span>-->
-                                <!--    </a>-->
-                                <!--</li>-->
+                                <li class="nav-item">
+                                    <a href="{{ route('admin.reports.purchase_comparison_report_view') }}"
+                                        class="nav-link {{ request()->is('admin/reports/purchase_comparison_report_view') ? 'active' : '' }}">
+                                        <span>
+                                            Purchase Comparison Report
+                                        </span>
+                                    </a>
+                                </li>
                             </ul>
                         </div>
-
                     </li>
                 @endcan
                 {{-- Reports End --}}
-
                 @can('area_access')
                     <li class="{{ request()->is('admin/areas*') ? 'menu-open menuitem-active' : '' }} ">
                         <a href="{{ route('admin.areas.index') }}"
@@ -726,20 +882,6 @@ x<div class="left-side-menu">
                         </a>
                     </li>
                 @endcan --}}
-                @can('order_product_access')
-                    {{--                    <li class="nav-item"> --}}
-                    {{--                        <a href="{{ route("admin.order-products.index") }}" --}}
-                    {{--                           class="nav-link {{ request()->is("admin/order-products") || request()->is("admin/order-products/*") ? "active" : "" }}"> --}}
-                    {{--                            <i class="fa-fw nav-icon fas fa-cogs"> --}}
-
-                    {{--                            </i> --}}
-                    {{--                            <span> --}}
-                    {{--                                    {{ trans('cruds.orderProduct.title') }} --}}
-                    {{--                                </span> --}}
-                    {{--                        </a> --}}
-                    {{--                    </li> --}}
-                @endcan
-
                 {{-- Settings Begin --}}
                 @can('settings_all')
                     <li class="{{ request()->is('admin/settings*') ? 'menu-open' : '' }}">
@@ -795,8 +937,6 @@ x<div class="left-side-menu">
             </ul>
         </div>
         <!-- End Sidebar -->
-
     </div>
     <!-- Sidebar -left -->
-
 </div>

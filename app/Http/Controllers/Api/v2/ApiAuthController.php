@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Notification;
 use App\Models\User;
 use App\Models\UserMac;
+use App\Models\UserSession;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\File;
@@ -94,6 +95,38 @@ class ApiAuthController extends Controller
         $request->validate([
             'phone' => 'required',
             'password' => 'required',
+        ]);
+        $user = User::with('customer')->where('phone', $request['phone'])->first();
+        $mac = UserMac::where('user_id',$user->id)->first();
+        $hasher = app('hash');
+        if (!$user || !$hasher->check($request->password, $user->password)) {
+            return response([
+                'message' => "Credentials not correct",
+            ], 400);
+        }
+        $activeSessions = UserSession::where('user_id', $user->id)->count();
+        $allowed = $mac->permit_device ?? 1;
+
+        if ($activeSessions >= $allowed) {
+            return response(['message' => 'Maximum device login limit reached'], 403);
+        }
+
+        $token = $user->createToken('login');
+        $user->token = $token->plainTextToken;
+        UserSession::create([
+            'user_id' => $user->id,
+            'token'   => $user->token,
+        ]);
+
+        $user->customer->image = is_null($user->customer->image) ? "" : asset($user->customer->image);
+        return $user;
+    }
+    
+    public function login_old_recent(Request $request)
+    {
+        $request->validate([
+            'phone' => 'required',
+            'password' => 'required',
             'mac' => 'required',
         ]);
         $user = User::with('customer')->where('phone', $request['phone'])->first();
@@ -119,6 +152,7 @@ class ApiAuthController extends Controller
         }
         $token = $user->createToken('login');
         $user->token = $token->plainTextToken;
+
         $user->customer->image = is_null($user->customer->image) ? "" : asset($user->customer->image);
         return $user;
     }
@@ -213,8 +247,16 @@ class ApiAuthController extends Controller
         }
     }
 
+    public function logout_old(Request $request)
+    {
+        $token = $request->bearerToken();
+        return response()->json(200);
+    }
+    
     public function logout(Request $request)
     {
+        $token = $request->bearerToken(); 
+        UserSession::where('token', $token)->delete();
         $request->user()->currentAccessToken()->delete();
         return response()->json(200);
     }

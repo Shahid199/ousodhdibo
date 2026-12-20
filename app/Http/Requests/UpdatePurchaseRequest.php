@@ -17,37 +17,37 @@ class UpdatePurchaseRequest extends FormRequest
     public function rules()
     {
         return [
-            'name' => [
-                'string',
-                'required',
-            ],
-            'dates' => [
-                'string',
-                'required',
-            ],
-            'trx_id' => [
-                'string',
-                'required',
-            ],
-            'voucher_no' => [
-                'string',
-                'required',
-            ],
-            'supplier_id' => [
-                'required',
-            ],
-            'user_id' => [
-                'required',
-            ],
-            'purchase_executive' => [
-                'required',
-            ],
-            'amount' => [
-                'required',
-            ],
-            'paid' => [
-                'required',
-            ],
+            // 'name' => [
+            //     'string',
+            //     'required',
+            // ],
+            // 'dates' => [
+            //     'string',
+            //     'required',
+            // ],
+            // 'trx_id' => [
+            //     'string',
+            //     'required',
+            // ],
+            // 'voucher_no' => [
+            //     'string',
+            //     'required',
+            // ],
+            // 'supplier_id' => [
+            //     'required',
+            // ],
+            // 'user_id' => [
+            //     'required',
+            // ],
+            // 'purchase_executive' => [
+            //     'required',
+            // ],
+            // 'amount' => [
+            //     'required',
+            // ],
+            // 'paid' => [
+            //     'required',
+            // ],
         ];
     }
 }

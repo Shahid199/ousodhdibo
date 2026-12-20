@@ -64,17 +64,30 @@ class SendPushNotification extends Command
 
                 $message = CloudMessage::fromArray([
                     'token' => $FcmToken,
+                    'notification' => [   // <-- add this
+                        'title' => $body[0] ?? 'Notification!',
+                        'body' => $body[1] ?? ' '
+                        // 'image' => "https://sashealth.ltd/Curehealth.png"
+                    ],
                     'data' => [
                         'title' => $body[0] ?? 'Notification!',
                         'body' => $body[1] ?? ' '
+                        // 'image' => "https://sashealth.ltd/Curehealth.png"
                     ],
-                    'priority' => 'high'
+                    'android' => [
+                        'priority' => 'high',
+                    ],
+                    'apns' => [
+                        'headers' => ['apns-priority' => '10'],
+                    ]
+                    // 'priority' => 'high'
                 ]);
-            //  $this->info($message);   
+            // $this->info($body[0]);   
             }
 
-            $messaging->send($message);
+        $messaging->send($message);
         } catch (\Throwable $th) {
+            // throw $th;
             return $this->info($th->getMessage());
         }
 

@@ -23,133 +23,306 @@
         }
     </style>
 @endsection
+
 @section('content')
+
+<div class="container-fluid">
+
     <div class="card">
-        <div class="card-header py-1 px-2">
-            <div class="row align-items-center">
-                <h4 class="col-lg-2 col-md-12">Trial Balance Report</h4>
-                <div class="col-lg-10 col-md-12 d-inline-flex flex-row mediaOnly">
-                    <form action="{{ route('admin.reports.trial_balance') }}" method="GET" class="form-inline"
-                        id="filterForm">
-                        <div class="col-md-2 justify-content-end align-items-center flex-row dropdown">
-                            <button class="btn btn-danger btn-sm dropdown-toggle dropbtn">Transaction Head</button>
-                            <div id="myDropdown" class="dropdown-menu dropdown-content">
-                                <input class="dropdown-item btn-sm sticky-first" type="text" placeholder="Search.." id="myInput" value="">
-                                @foreach ($transaction_head as $t_head)
-                                    <a class="dropdown-item btn-sm btn-change-status dropdown-item btn-sm btn-assign-delivery-man" data-id="{{ $t_head->id }}" href="#">{{ $t_head->name }}</a>
-                                @endforeach
-                            </div>
-                        </div>   
-                        <input name="transaction_head_id" class="form-control" type="text" placeholder="Transaction Head ID" id="dataInput" value="{{$query['transaction_head_id']  ?? null}}" readonly>
-                        <input type="text" name="start_date" class="date form-control mx-md-1 "
-                            value="{{ $query['start_date'] ?? null }}" placeholder="Start Date">
-                        <input type="text" name="end_date" class="date form-control"
-                            value="{{ $query['end_date'] ?? null }}" placeholder="End Date">
-                        <button type="submit" class="mx-md-1  py-1 btn btn-secondary">
-                            <i class="fa fa-search"></i>
-                        </button>
-                        <button type="submit" class="py-1 btn btn-primary mr-md-4"
-                            formaction="{{ route('admin.reports.trial_balance_download') }}" formmethod="GET">
-                            <i class="fas fa-download"></i>
-                        </button>
-                    </form>
+        <div class="card-header">
+            <h4 class="mb-0">Trial Balance Report</h4>
+        </div>
+
+        <div class="card-body">
+
+            <form method="GET" action="{{ route('admin.reports.trial_balance') }}">
+
+                <div class="row">
+
+                    <div class="col-md-2">
+                        <label>From Date</label>
+                        <input type="date"
+                               class="form-control"
+                               name="from_date"
+                               value="{{ request('from_date') }}">
+                    </div>
+
+                    <div class="col-md-2">
+                        <label>To Date</label>
+                        <input type="date"
+                               class="form-control"
+                               name="to_date"
+                               value="{{ request('to_date') }}">
+                    </div>
+
+                    <!--<div class="col-md-2">-->
+                    <!--    <label>Voucher Type</label>-->
+
+                    <!--    <select class="form-control" name="voucher_type">-->
+                    <!--        <option value="">All</option>-->
+
+                    <!--        <option value="JV" @selected(request('voucher_type')=='JV')>JV</option>-->
+                    <!--        <option value="CPV" @selected(request('voucher_type')=='CPV')>CPV</option>-->
+                    <!--        <option value="CRV" @selected(request('voucher_type')=='CRV')>CRV</option>-->
+                    <!--        <option value="BPV" @selected(request('voucher_type')=='BPV')>BPV</option>-->
+                    <!--        <option value="BRV" @selected(request('voucher_type')=='BRV')>BRV</option>-->
+
+                    <!--    </select>-->
+
+                    <!--</div>-->
+
+                    <!--<div class="col-md-2">-->
+
+                    <!--    <label>Status</label>-->
+
+                    <!--    <select class="form-control" name="status">-->
+
+                    <!--        <option value="">All</option>-->
+
+                    <!--        <option value="completed" @selected(request('status')=='completed')>-->
+                    <!--            Completed-->
+                    <!--        </option>-->
+
+                    <!--        <option value="draft" @selected(request('status')=='draft')>-->
+                    <!--            Draft-->
+                    <!--        </option>-->
+
+                    <!--        <option value="incomplete" @selected(request('status')=='incomplete')>-->
+                    <!--            Incomplete-->
+                    <!--        </option>-->
+
+                    <!--    </select>-->
+
+                    <!--</div>-->
+
+                    <div class="col-md-2">
+
+                        <label>Account Type</label>
+
+                        <select class="form-control" name="type">
+
+                            <option value="">All</option>
+
+                            <option value="asset" @selected(request('type')=='asset')>Asset</option>
+
+                            <option value="liability" @selected(request('type')=='liability')>Liability</option>
+
+                            <option value="equity" @selected(request('type')=='equity')>Equity</option>
+
+                            <option value="revenue" @selected(request('type')=='revenue')>Revenue</option>
+
+                            <option value="expense" @selected(request('type')=='expense')>Expense</option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="col-md-2">
+
+                        <label>&nbsp;</label>
+
+                        <div>
+
+                            <button class="btn btn-primary">
+                                Search
+                            </button>
+                            
+                            <button type="button"
+                                    id="downloadTrialBalancePdf"
+                                    class="btn btn-danger">
+
+                                <i class="fas fa-file-pdf"></i>
+                                Download PDF
+
+                            </button>
+
+                            <!--<button-->
+                            <!--    type="submit"-->
+                            <!--    class="btn btn-success"-->
+                            <!--    name="export"-->
+                            <!--    value="1">-->
+
+                            <!--    Excel-->
+
+                            <!--</button>-->
+
+                        </div>
+
+                    </div>
+
                 </div>
+
+            </form>
+
+            <hr>
+        <div id="trialBalance" class="trial-balance">
+            <div class="table-responsive">
+
+                <table class="table table-bordered table-striped">
+
+                    <thead>
+
+                    <tr>
+
+                        <th width="80">Code</th>
+
+                        <th>Account Name</th>
+                        <th>Type</th>
+
+                        <th class="text-end" width="170">Debit</th>
+
+                        <th class="text-end" width="170">Credit</th>
+
+                    </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                    @forelse($accounts as $row)
+
+                        <tr>
+
+                            <td>{{ $row->code }}</td>
+
+                            <td>{{ $row->name }}</td>
+                            <td>{{ $row->type }}</td>
+
+        
+
+                            <td class="text-end">
+
+                                {{ number_format($row->debit,2) }}
+
+                            </td>
+
+                            <td class="text-end">
+
+                                {{ number_format($row->credit,2) }}
+
+                            </td>
+
+                        </tr>
+
+                    @empty
+
+                        <tr>
+
+                            <td colspan="5" class="text-center">
+
+                                No Record Found
+
+                            </td>
+
+                        </tr>
+
+                    @endforelse
+
+                    </tbody>
+
+                    <tfoot>
+
+                    <tr>
+
+                        <th colspan="3" class="text-end">
+
+                            Grand Total
+
+                        </th>
+
+                        <th class="text-end">
+
+                            {{ number_format($totalDebit,2) }}
+
+                        </th>
+
+                        <th class="text-end">
+
+                            {{ number_format($totalCredit,2) }}
+
+                        </th>
+
+                    </tr>
+
+                    </tfoot>
+
+                </table>
+
             </div>
         </div>
 
-        <div class="card-body p-0 m-height-max scrollbar">
-            <table class="table table-striped mb-0 table-sticky">
-                <thead class="text-capitalize">
-                    <th>sl</th>
-                    <th>date</th>
-                    <th>transacetion head</th>
-                    <th>Paid (৳)</th>
-                    <th>Received (৳)</th>
-                </thead>
-                <tbody>
-                    @forelse ($data as $key => $tb)
-                        <tr>
-                            <td>{{ $page + $key }}</td>
-                            <td>{{ $tb->date }}</td>
-                            <td>{{ $tb->reference_of }}</td>
-                            <td>
-                                @if ($tb->transaction_type == 2)
-                                    {{ $tb->received_amount }}
-                                @else
-                                    0
-                                @endif
-                            </td>
-                            <td>
-                                @if ($tb->transaction_type == 1)
-                                    {{ $tb->received_amount }}
-                                @else
-                                    0
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5"> No data available</td>
-                        </tr>
-                    @endforelse
-                    <tr class="last-row">
-                        <th></th>
-                        <th></th>
-                        <th>Totals</th>
-                        <th>Total Paid (৳): {{ $totals['total_paid'] }}</th>
-                        <th>Total Received (৳): {{ $totals['total_received'] }}</th>
-                    </tr>
-                </tbody>
-            </table>
-            @if ($has_query == false)
-                <div class="d-flex justify-content-center mt-2 mediaOnly">
-                    {{ $data->onEachSide(3)->links('vendor.pagination.bootstrap-4') }}
-                </div>
-            @endif
         </div>
+
     </div>
+
+</div>
+
 @endsection
 
 @section('scripts')
-    @parent
-    <script type="text/javascript" src="//cdn.jsdelivr.net/bootstrap.daterangepicker/2/daterangepicker.js"></script>
-    <script src="{{ asset('assets/libs/x-editable/bootstrap-editable.min.js') }}"></script>
 
-    <script>
-            //new code
-            $(".dropbtn").click(function(event) {
-                $(".dropdown-content").toggleClass("show");
-                event.preventDefault();
-            });
-            $(document).click(function(event) {
-                if (!$(event.target).closest(".dropdown").length) {
-                    $(".dropdown-content").removeClass("show");
-                    $("#myInput").val("");
-                }
-            });
-            $("#myInput").on("keyup", function() {
-                var input, filter, div, txtValue;
-                input = $(this);
-                filter = input.val().toUpperCase();
-                div = $("#myDropdown");
-                div.find("a").each(function() {
-                  txtValue = $(this).text();
-                  if (txtValue.toUpperCase().indexOf(filter) > -1) {
-                    $(this).show();
-                  } else {
-                    $(this).hide();
-                  }
-                }
-                );
-            });
-                $(document).on('click', '.btn-assign-delivery-man', function(e) {
-                e.preventDefault();
-                //console.log($(this).attr('data-id'));
-                var data=$(this).attr('data-id');
-                $("#dataInput").val(data);
-                $(".dropdown-content").removeClass("show");
-                $("#myInput").val("");
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
-            });
-    </script>
+<script>
+
+document
+    .getElementById('downloadTrialBalancePdf')
+    .addEventListener('click', function () {
+
+        const element =
+            document.getElementById('trialBalance');
+
+
+        const options = {
+
+            margin: 10,
+
+            filename:
+                'Trial_Balance-{{ now()->format('Y-m-d') }}.pdf',
+
+            image: {
+                type: 'jpeg',
+                quality: 0.98
+            },
+
+            html2canvas: {
+
+                scale: 2,
+
+                useCORS: true
+
+            },
+
+            jsPDF: {
+
+                unit: 'mm',
+
+                format: 'a4',
+
+                orientation: 'portrait'
+
+            },
+
+            pagebreak: {
+
+                mode: [
+                    'avoid-all',
+                    'css',
+                    'legacy'
+                ]
+
+            }
+
+        };
+
+
+        html2pdf()
+            .set(options)
+            .from(element)
+            .save();
+
+    });
+
+</script>
+
 @endsection

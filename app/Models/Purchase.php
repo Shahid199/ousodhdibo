@@ -26,6 +26,7 @@ class Purchase extends Model
         'rdisc_total',
         'net_total',
         'sdisc_total',
+        'mpodisc_per',
         'mpodisc_total',
         'final_val_total',
         'paid',

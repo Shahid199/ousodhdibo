@@ -26,6 +26,7 @@ class Area extends Model
 
     protected $fillable = [
         'area_name',
+        'delivery_man_id',
         'status',
         'created_at',
         'updated_at',
@@ -47,6 +48,10 @@ class Area extends Model
         return $query->select(["areas.id as id", "areas.area_name","az.*","zones.zone_name","zones.zone_code"])
                     ->join('area_zone as az','areas.id','=','az.area_id')
                     ->join('zones','zones.id','=','az.zone_id');
+    }
+    public function delivery()
+    {
+        return $this->belongsTo(DeliveryMan::class, 'delivery_man_id', 'id');
     }
 
 }

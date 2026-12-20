@@ -57,7 +57,11 @@
                 pageLength: 100,
             };
             let table = $('.datatable-stock-adjust').DataTable(dtOverrideGlobals);
-            $('a[data-toggle="tab"]').on('shown.bs.tab click', function(e) {
+            // $('a[data-toggle="tab"]').on('shown.bs.tab click', function(e) {
+            //     $($.fn.dataTable.tables(true)).DataTable()
+            //         .columns.adjust();
+            // });
+            $('.button-menu-mobile').on('click', function(e) {
                 $($.fn.dataTable.tables(true)).DataTable()
                     .columns.adjust();
             });

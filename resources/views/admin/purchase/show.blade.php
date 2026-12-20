@@ -82,9 +82,9 @@
     <div class="card">
         <div class="invoice-header">
             <div class="company-info">
-                <h2>SAS Health Care Ltd.</h2>
-                <p>Phoneix Tannery Level-6,Hazaribag,Dhaka-1209</p>
-                <p>Phone: 01717203980 | Email: info@sashealth.com</p>
+                <h2>SAS HEALTH SOLUTIONS LIMITED</h2>
+                <p>Phone: 01717203980 | Email: info@sashealth.ltd</p>
+                <p>180/C, SHERE BANGLA ROAD, HAZARIBAGH, DHAKA -1209</p>
             </div>
         </div>
         <div class="card-body">
@@ -122,12 +122,12 @@
                     <th>Supplier</th>
                     <td>{{ $purchase->supplier->name }}</td>
                 </tr>
+                <!--<tr>-->
+                <!--    <th>Special Discount</th>-->
+                <!--    <td>{{ $purchase->sdisc_per }}%</td>-->
+                <!--</tr>-->
                 <tr>
-                    <th>Special Discount</th>
-                    <td>{{ $purchase->sdisc_per }}%</td>
-                </tr>
-                <tr>
-                    <th>MPO Discount</th>
+                    <th>Pre Month Discount</th>
                     <td>{{ $purchase->mpodisc_per }}%</td>
                 </tr>
             </tbody>
@@ -157,8 +157,10 @@
                         <th>Rdisc %</th>
                         <th>Rdisc Amount</th>
                         <th>Net Amount</th>
+                        <th>S.disc. Per</th>
                         <th>Sdisc Amount</th>
                         <th>Pree Month disc Amount</th>
+                        <th>TK dis</th>
                         <th>Final Amount</th>
                         <th>Unit Amount</th>
                         
@@ -184,8 +186,10 @@
                             <td>{{ $product->rdisc_per }}</td>
                             <td>{{ $product->rdisc_amount }}</td>
                             <td>{{ $product->net_value }}</td>
+                            <td>{{ $product->sdisc_per }}</td>
                             <td>{{ $product->sdisc_amount }}</td>
                             <td>{{ $product->mpodisc_amount }}</td>
+                            <td>{{ $product->tk_dis_amount }}</td>
                             <td>{{ $product->final_amount }}</td>
                             <td>{{ $product->purchase_price }}</td>
                         </tr>
@@ -204,8 +208,10 @@
                         <td></td>
                         <td>{{ $purchase->rdisc_total }}</td>
                         <td>{{ $purchase->net_total }}</td>
+                        <td></td>
                         <td>{{ $purchase->sdisc_total }}</td>
                         <td>{{ $purchase->mpodisc_total }}</td>
+                        <td></td>
                         <td>{{ $purchase->final_val_total }}</td>
                     </tr>
                     </tbody>

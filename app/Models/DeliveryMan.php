@@ -106,4 +106,12 @@ class DeliveryMan extends Model implements HasMedia
     public function detail(){
         return $this->hasOne(EmployeeDetails::class,'employee_id','id');
     }
+    
+    public function collections()
+    {
+        return $this->hasMany(
+            DeliveryManCollection::class,
+            'delivery_man_id'
+        );
+    }
 }

@@ -7,7 +7,7 @@
                     <h4 class="m-0">{{ trans('cruds.product.title_singular') }} {{ trans('global.list') }}</h4>
                 </div>
                 <div class="col-6">
-                    <form action="{{route('admin.products.download')}}" method="post" class="float-left">
+                    <form action="{{route('admin.products.download')}}" method="post" class="float-right">
                         @csrf
                         <button type="submit" class="btn btn-primary btn-sm">
                             Download All
@@ -16,10 +16,10 @@
                     <a class="btn btn-success btn-sm float-right ml-1" href="{{ route('admin.products.create') }}">
                         <i class="fa fa-plus"></i> {{ trans('global.add') }} {{ trans('cruds.product.title_singular') }}
                     </a>
-                    <a class="btn btn-success btn-sm float-right" href="{{ route('admin.products.marge') }}">
-                        Merge Product
+                    <a class="btn btn-success btn-sm float-right" href="{{ route('admin.products.sale_price_update_page') }}">
+                        Product Price Update
                     </a>
-
+                    &nbsp;&nbsp;&nbsp;&nbsp;
                 </div>
             </div>
         </div>

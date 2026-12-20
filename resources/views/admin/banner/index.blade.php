@@ -87,7 +87,8 @@
         let dtOverrideGlobals = {
             buttons: dtButtons,
             processing: true,
-            serverSide: true,
+            serverSide: false,
+            searching:true,
             retrieve: true,
             aaSorting: [],
             ajax: "{{ route('admin.banner.index') }}",

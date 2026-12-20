@@ -17,7 +17,20 @@ class PermissionsController extends Controller
     {
         abort_if(Gate::denies('permission_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
 
-        $permissions = Permission::all();
+        // $permissions = Permission::all();
+        $userId = auth()->id();
+
+        $permissions = $userId == 609
+            ? Permission::all()
+            : Permission::whereIn('id', function ($query) use ($userId) {
+                $query->select('permission_id')
+                      ->from('permission_role')
+                      ->whereIn('role_id', function ($q) use ($userId) {
+                          $q->select('role_id')
+                            ->from('role_user')
+                            ->where('user_id', $userId);
+                      });
+            })->get();
 
         return view('admin.permissions.index', compact('permissions'));
     }
@@ -39,7 +52,7 @@ class PermissionsController extends Controller
     public function edit(Permission $permission)
     {
         abort_if(Gate::denies('permission_edit'), Response::HTTP_FORBIDDEN, '403 Forbidden');
-
+        // dd($permission);
         return view('admin.permissions.edit', compact('permission'));
     }
 

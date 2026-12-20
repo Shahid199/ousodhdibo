@@ -37,6 +37,7 @@ class Customer extends Model implements HasMedia
     protected $fillable = [
         'first_name',
         'last_name',
+        'phone',
         'image',
         'shop_name',
         'shop_address',

@@ -11,6 +11,8 @@ use App\Models\Customer;
 use App\Models\User;
 use App\Models\Zone;
 use App\Models\Area;
+use App\Models\UserMac;
+use App\Models\UserSession;
 use Gate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -32,7 +34,12 @@ class CustomerController extends Controller
         abort_if(Gate::denies('customer_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
 
         if ($request->ajax()) {
-            $query = Customer::with(['register_by', 'user', 'zone', 'area'])->select(sprintf('%s.*', (new Customer())->table));
+            if(auth()->id() == 1 || auth()->id() == 609 || auth()->id() == 927){
+                $query = Customer::with(['register_by', 'user', 'zone', 'area'])->where('del',0)->select(sprintf('%s.*', (new Customer())->table))->orderBy('id', 'desc');
+            }else{
+                $query = Customer::with(['register_by', 'user', 'zone', 'area'])
+                ->where('del',0)->where('register_by_id', auth()->id())->select(sprintf('%s.*', (new Customer())->table))->orderBy('id', 'desc');
+            }
 
             $table = Datatables::of($query);
 
@@ -45,7 +52,7 @@ class CustomerController extends Controller
                 $deleteGate = 'customer_delete';
                 $crudRoutePart = 'customers';
 
-                return view('partials.datatablesActions', compact(
+                return view('partials.datatableCustomer', compact(
                     'viewGate',
                     'editGate',
                     'deleteGate',
@@ -77,6 +84,9 @@ class CustomerController extends Controller
 
             $table->editColumn('id', function ($row) {
                 return $row->id ? $row->id : '';
+            });
+            $table->editColumn('created_at', function ($row) {
+                return $row->created_at ? $row->created_at : '';
             });
             $table->editColumn('first_name', function ($row) {
                 return $row->first_name ? $row->first_name : '';
@@ -147,6 +157,11 @@ class CustomerController extends Controller
             $table->addColumn('register_by_name', function ($row) {
                 return $row->register_by ? $row->register_by->name : 'Registered From App';
             });
+            $table->addColumn('permit_device', function ($row) {
+                return $row->usermac
+                    ? $row->usermac->permit_device
+                    : 1; // default when relation not exists
+            });
             $table->editColumn('usermac', function ($row) {
                 if($row->usermac != null){
                     if ($row->usermac->mac_status == 1) {
@@ -158,7 +173,7 @@ class CustomerController extends Controller
                     }
                 }
             });
-            $table->rawColumns(['actions', 'placeholder', 'photo', 'register_by', 'status','usermac']);
+            $table->rawColumns(['actions', 'placeholder', 'photo', 'register_by', 'status','usermac','permit_device']);
 
             return $table->make(true);
         }
@@ -181,6 +196,12 @@ class CustomerController extends Controller
 
     public function store(Request $request)
     {
+        if (!$request->last_name) {
+            $request->merge(['last_name' => 'sas']);
+        }
+        if (!$request->contact_person) {
+            $request->merge(['contact_person' => $request->first_name]);
+        }
         $validated = $request->validate([
             'first_name' => 'required',
             'last_name' => 'required',
@@ -189,30 +210,42 @@ class CustomerController extends Controller
             'contact_person' => 'required',
             'shop_address' => 'required',
         ]);
-
-
-        $user = new User();
-        $user->name = $request->first_name . ' ' . $request->last_name;
-        $user->phone = $request->phone;
-        $user->email = $request->email;
-        $user->password = bcrypt('password');
-        $user->save();
-        $request['user_id'] = $user->id;
-        $request['register_by_id'] = Auth::id();
-
-        if ($user) {
-            $customer = Customer::create($request->all());
+        // dd($request->all());
+        DB::beginTransaction();
+        try {
+            $user = new User();
+            $user->name = $request->first_name;
+            $user->phone = $request->phone;
+            $user->email = $request->email;
+            $user->password = bcrypt('password');
+            $user->save();
+            $userMac = new UserMac();
+            $userMac->user_id = $user->id;
+            $userMac->save();
+            $request['user_id'] = $user->id;
+            $request['register_by_id'] = Auth::id();
+    
+            if ($user) {
+                $customer = Customer::create($request->except(['phone']));
+            }
+    
+            if ($request->input('photo', false)) {
+                $customer->addMedia(storage_path('tmp/uploads/' . basename($request->input('photo'))))->toMediaCollection('photo');
+            }
+    
+            if ($media = $request->input('ck-media', false)) {
+                Media::whereIn('id', $media)->update(['model_id' => $customer->id]);
+            }
+    
+            DB::commit();  // ✅ Commit all changes
+            // return redirect()->route('admin.customers.index');
+        
+            return redirect()->back()->with('success', 'customer added successfully.');
+    
+        } catch (\Exception $e) {
+            DB::rollBack(); // ❌ Rollback if any error
+            return response(['message' => 'Something went wrong', 'error' => $e->getMessage()], 500);
         }
-
-        if ($request->input('photo', false)) {
-            $customer->addMedia(storage_path('tmp/uploads/' . basename($request->input('photo'))))->toMediaCollection('photo');
-        }
-
-        if ($media = $request->input('ck-media', false)) {
-            Media::whereIn('id', $media)->update(['model_id' => $customer->id]);
-        }
-
-        return redirect()->route('admin.customers.index');
     }
 
 
@@ -225,7 +258,8 @@ class CustomerController extends Controller
         $register_bies = User::pluck('name', 'id')->prepend(trans('global.pleaseSelect'), '');
 
         $customer = Customer::with(['register_by', 'user', 'zone', 'area'])->where('id', $id)->first();
-
+        
+        // dd($customer);
         return view('admin.customers.edit', compact('customer', 'register_bies'));
     }
 
@@ -243,14 +277,16 @@ class CustomerController extends Controller
         if(is_null($user)){
             return redirect()->back()->withErrors('User not found for the customer');
         }
+        // dd($user->id, $request->phone);
         $validator = Validator::make($request->toArray(),[
             'first_name' => 'required',
-            'last_name' => 'required',
+            // 'last_name' => 'required',
             'phone' => ['required', 'unique:users,phone,'.$user->id, 'regex:/(01)[0-9]{9}/'],
             'shop_name' => ['required','exclude_unless:customers,status,Active','unique:customers,shop_name,'.$id],
             'contact_person' => 'required',
             'shop_address' => 'required',
         ]);
+        // dd($validator->fails());
         if($validator->fails()){
             return redirect()->back()
                         ->withErrors($validator)
@@ -266,7 +302,8 @@ class CustomerController extends Controller
         $request['register_by_id'] = $reg_id;
 
         if ($user) {
-            $customer->update($request->all());
+            // $customer->update($request->all());
+            $customer->update($request->except(['phone']));
         }
 
         if ($request->input('photo', false)) {
@@ -290,7 +327,7 @@ class CustomerController extends Controller
 
         $customer->load('register_by','zone','area');
         $data=DB::select('select * from crp where user_id=? order by created_at desc limit 1',[$customer->id]);
-
+        $customer->permission = UserMac::where('user_id',$customer->user_id)->first()->permit_device;
         return view('admin.customers.show', compact('customer','data'));
     }
 
@@ -298,20 +335,18 @@ class CustomerController extends Controller
     public function destroy(Customer $customer)
     {
         abort_if(Gate::denies('customer_delete'), Response::HTTP_FORBIDDEN, '403 Forbidden');
-
-        $customer->delete();
-        User::where('id', $customer->user_id)->delete();
-
+        $customer->del = 1;
+        $customer->save();
         return back();
     }
 
 
-    public function massDestroy(MassDestroyCustomerRequest $request)
-    {
-        Customer::whereIn('id', request('ids'))->delete();
+    // public function massDestroy(MassDestroyCustomerRequest $request)
+    // {
+    //     Customer::whereIn('id', request('ids'))->delete();
 
-        return response(null, Response::HTTP_NO_CONTENT);
-    }
+    //     return response(null, Response::HTTP_NO_CONTENT);
+    // }
 
 
     public function storeCKEditorImages(Request $request)
@@ -474,4 +509,66 @@ class CustomerController extends Controller
         }
         return $city;
     }
+    // public function updatedevicepermission(Request $request)
+    // {
+    //     if($request->permission){
+    //         $user_mac = UserMac::where('user_id',[$request->id])->first();
+    //         if($user_mac->permit_device < (int)$request->permission){
+                
+    //         }else{
+    //             $user_mac->permit_device = (int)$request->permission;
+    //             $user_mac->save();
+    //         }
+    //     }
+    //     return $user_mac;
+    // }
+    
+
+    public function updatedevicepermission(Request $request, Customer $customer)
+    {
+        // dd($customer->user_id);
+        if (!$request->permission) {
+            return response(['message' => 'Permission required'], 400);
+        }
+    
+        DB::beginTransaction();
+    
+        try {
+            // 1️⃣ Get user's device info
+            $user_mac = UserMac::where('user_id', $customer->user_id)->first();
+            // dd($customer);
+            if (!$user_mac) {
+                return response(['message' => 'User device record not found'], 404);
+            }
+    
+            $newPermission = (int)$request->permission;
+    
+            // 2️⃣ Get active sessions ordered by oldest first (FILO)
+            $activeSessions = UserSession::where('user_id', $customer->user_id)
+                                         ->orderBy('created_at', 'desc')
+                                         ->get();
+    
+            // 3️⃣ Delete oldest sessions if current active > new permission
+            while ($activeSessions->count() > $newPermission) {
+                $oldest = $activeSessions->first();
+                $oldest->delete();               // delete session
+                $activeSessions = $activeSessions->slice(1);
+            }
+    
+            // 4️⃣ Update permit_device
+            $user_mac->permit_device = $newPermission;
+            $user_mac->save();
+    
+            DB::commit();  // ✅ Commit all changes
+    
+            return redirect()->back()->with('success', 'Permission updated successfully.');
+    
+        } catch (\Exception $e) {
+            DB::rollBack(); // ❌ Rollback if any error
+            return response(['message' => 'Something went wrong', 'error' => $e->getMessage()], 500);
+        }
+    }
+
+
 }
+

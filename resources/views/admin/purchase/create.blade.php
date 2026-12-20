@@ -7,6 +7,15 @@
             -webkit-appearance: none;
             margin: 0;
         }
+.price-warning-row {
+    background-color: #ffe6e6 !important;
+    color: #d00000 !important;
+    font-weight: 600;
+}
+.select2-results__option--highlighted.price-warning-row {
+    background-color: #ffcccc !important;
+    color: #d00000 !important;
+}
 .switch {
   position: relative;
   display: inline-block;
@@ -81,12 +90,27 @@ input:checked + .slider:before {
                 </div>
 
                 <div class="form-row">
-                    <!-- Reference -->
+                <!-- Reference -->
+                    <!--<div class="form-group col-md-6">-->
+                    <!--    <label for="reference">Reference</label>-->
+                    <!--    <input class="form-control {{ $errors->has('reference') ? 'is-invalid' : '' }}" -->
+                    <!--           type="text" name="reference" id="reference" -->
+                    <!--           value="{{ old('reference', '') }}">-->
+                    <!--    @if ($errors->has('reference'))-->
+                    <!--        <span class="text-danger">{{ $errors->first('reference') }}</span>-->
+                    <!--    @endif-->
+                    <!--</div>-->
+                    
                     <div class="form-group col-md-6">
-                        <label for="reference">Reference</label>
-                        <input class="form-control {{ $errors->has('reference') ? 'is-invalid' : '' }}" 
-                               type="text" name="reference" id="reference" 
-                               value="{{ old('reference', '') }}">
+                        <label class="required" for="reference">Reference</label>
+                        <select class="form-control select2 {{ $errors->has('reference') ? 'is-invalid' : '' }}"
+                                name="reference" id="reference" required>
+                            @foreach ($references as $id => $entry)
+                                <option value="{{ $id }}" {{ old('reference') == $id ? 'selected' : '' }}>
+                                    {{ $entry }}
+                                </option>
+                            @endforeach
+                        </select>
                         @if ($errors->has('reference'))
                             <span class="text-danger">{{ $errors->first('reference') }}</span>
                         @endif
@@ -152,6 +176,20 @@ input:checked + .slider:before {
             <div class="card-body">
                 <table class="table table-borderless align-middle">
                     <tbody>
+                        <tr>
+                            <td class="w-25"><label for="vatof">VatOn/Off</label></td>
+                            <td class="w-50">
+                                <input class="form-control" 
+                                       type="number" min="0" step="0.01" name="vof" class="vof" id="vof" 
+                                       value="17.40" required readonly>
+                            </td>
+                            <td class="text-center">
+                                <label class="switch">
+                                    <input type="checkbox" id="toggleVatof" checked>
+                                    <span class="slider round"></span>
+                                </label>
+                            </td>
+                        </tr>
 
                         <!-- Regular Discount -->
                         <tr>
@@ -246,11 +284,11 @@ input:checked + .slider:before {
                                 <thead>
                                     <tr>
                                         <th>SL</th>
-                                        <th>Product Name</th>
+                                        <th>Product</th>
                                         <!--<th>Unite Type</th>-->
                                         <th>T.P.</th>
                                         <th>Quantity</th>
-                                        <th>Free Quantity</th>
+                                        <th>F.Quantity</th>
                                         <th>vat%</th>
                                         <!--<th>F.Disc%</th>-->
                                         <th>Total T.P.</th>
@@ -258,10 +296,12 @@ input:checked + .slider:before {
                                         <th>R.Disc%</th>
                                         <th>R.Disc. Amount.</th>
                                         <th>Net Value</th>
+                                        <th>S.disc. Per</th>
                                         <th>S.disc. Value</th>
-                                        <th>Pree Month disc. Value</th>
+                                        <th>Pree disc. Value</th>
+                                        <th>TK dis</th>
                                         <th>Final Val</th>
-                                        <th>Unit Purchase Price</th>
+                                        <th>UPP</th>
                                         <th></th>
                                     </tr>
                                 </thead>
@@ -289,10 +329,12 @@ input:checked + .slider:before {
                                                 readonly></td>
                                         <td><input type="number" class="form-control border-0" id="nettotal" value="0.00"
                                                 readonly></td>
+                                        <td></td>
                                         <td><input type="number" class="form-control border-0" id="sdisctotal" value="0.00"
                                                 readonly></td>
                                         <td><input type="number" class="form-control border-0" id="mpodisctotal" value="0.00"
                                                 readonly></td>
+                                        <td></td>
                                         <td><input type="number" class="form-control border-0" id="finalvaltotal" value="0.00"
                                                 readonly></td>
                                     </tr>
@@ -318,14 +360,28 @@ input:checked + .slider:before {
     <script type="text/javascript" src="{{ asset('/assets/js/jquery.blockUI.js') }}"></script>
     <script>
         $(function() {
+            
             $("#product_id").select2({
                 placeholder: "Select a Product",
                 allowClear: true,
                 escapeMarkup: function(markup) {
                     return markup;
                 },
-                templateResult: function(data) {
-                    return data.text;
+                // templateResult: function(data) {
+                //     return data.text;
+                // },
+                templateResult: function (data) {
+                    if (!data.id) return data.text;
+                
+                    let color = (data.unit_price >= data.sale_price) ? 'black' : 'inherit';
+                
+                    return $(
+                        '<div style="width:100%; padding:6px 8px; background:' + 
+                            (data.unit_price >= data.sale_price ? 'red' : 'transparent') + 
+                            '; color:' + color + ';">' +
+                            data.text +
+                        '</div>'
+                    );
                 },
                 ajax: {
                     url: "{{ url('ajax/products') }}",
@@ -342,6 +398,7 @@ input:checked + .slider:before {
             }).trigger("change").on("select2:select", function(e) {
                 let len = +$(".productTable tbody tr").length;
                 let rdiscPer = parseFloat($('#rdisc').val()) || 0.00;
+                let sdiscPer = parseFloat($('#sdisc').val()) || 0.00;
                 // let rdiscValue = $("#rdisc").val() || "0.00";
                 // console.log(rdiscPer);
                 $(".productTable tbody").prepend(
@@ -353,15 +410,18 @@ input:checked + .slider:before {
                     '<td><input type="number" min="0" step="0.01" class="tp form-control" style="width:80px;" value="0.00"></td>' +
                     '<td><input type="number" pattern="[0-9]" class="quantity form-control" style="width:80px;" value="0"></td>' +
                     '<td><input type="number" pattern="[0-9]" class="free-quantity form-control" style="width:80px;" value="0"></td>' +
-                    '<td style="display:flex; align-items:center; gap:8px;"><input type="number" step="0.01" class="vatPer form-control" id="vatPer" style="width:80px;" value="17.40" readonly><label class="switch mb-0"><input type="checkbox" class="vatToggle" id="vatToogle" unchecked><span class="slider round"></span></label></td>'+
+                    // '<td style="display:flex; align-items:center; gap:8px;"><input type="number" step="0.01" class="vatPer form-control" id="vatPer" style="width:80px;" value="17.40" readonly><label class="switch mb-0"><input type="checkbox" class="vatToggle" id="vatToogle" unchecked><span class="slider round"></span></label></td>'+
+                    '<td style="display:flex; align-items:center; gap:8px;"><input type="number" step="0.01" class="vatPer form-control" style="width:80px;" value="' + ($('#toggleVatof').is(':checked') ? '17.40' : '0.00') + '" readonly><label class="switch mb-0"><input type="checkbox" class="vatToggle"><span class="slider round"></span></label></td>'+
                     '<td class="total_tp">0.00</td>' +
                     '<td class="vat">0.00</td>' +
                     // '<td class="rdiscpercent">'+ rdiscPer.toFixed(2) +'</td>' +
-                    '<td style="display:flex; align-items:center; gap:8px;"><input type="number" step="0.01" class="rdiscPer form-control" id="rdiscPer" style="width:80px;" value="'+rdiscPer+'" readonly><label class="switch mb-0"><input type="checkbox" class="rdiscToggle" id="rdiscToogle" unchecked><span class="slider round"></span></label></td>'+
+                    '<td style="display:flex; align-items:center; gap:8px;"><input type="number" step="0.01" class="rdiscPer form-control" style="width:80px;" value="'+rdiscPer+'" readonly><label class="switch mb-0"><input type="checkbox" class="rdiscToggle" unchecked><span class="slider round"></span></label></td>'+
                     '<td class="rdiscamount">0.00</td>' +
                     '<td class="net-value">0.00</td>' +
+                    '<td style="display:flex; align-items:center; gap:8px;"><input type="number" step="0.01" class="sdiscPer form-control" style="width:80px;" value="'+sdiscPer+'" readonly><label class="switch mb-0"><input type="checkbox" class="sdiscToggle" unchecked><span class="slider round"></span></label></td>'+
                     '<td class="sdiscval">0.00</td>' +
                     '<td class="mpodiscval">0.00</td>' +
+                    '<td><input type="number" step="0.01" min="0" class="tkDis form-control" style="width:80px;" value="0.00"></td>' +
                     '<td class="finalval">0.00</td>' +
                     '<td class="product_sub">0.00</td>' +
                     '<td><button class="btn btn-sm btn-danger delete-btn"><i class="fa fa-trash"></i></button></td>\n' +
@@ -373,7 +433,7 @@ input:checked + .slider:before {
             $(document).on('focus', '.tp', function () {
                 $(this).select();
             });
-            $(document).on('keydown', '.vatPer, .net-value', function (e) {
+            $(document).on('keydown', '.vatPer, .net-value, .rdiscPer, .tkDis', function (e) {
                 if (e.key === "Enter") {
                     e.preventDefault(); // Stop default form submit or jumping
             
@@ -434,12 +494,14 @@ input:checked + .slider:before {
                 obj.vat_per       = parseFloat(currentRow.find(".vatPer").val()) || 0.00;
                 obj.total_tp      = parseFloat(currentRow.find(".total_tp").text()) || 0.00;      // text cell
                 obj.vat_amount    = parseFloat(currentRow.find(".vat").text()) || 0.00;           // text cell
-                obj.rdisc_per     = parseFloat(currentRow.find(".rdiscPer").val()) || 0.00;  // fixed
+                obj.rdisc_per     = parseFloat(currentRow.find(".rdiscPer").val()) || 0.00;
+                obj.sdisc_per     = parseFloat(currentRow.find(".sdiscPer").val()) || 0.00;// fixed
                 obj.rdisc_amount  = parseFloat(currentRow.find(".rdiscamount").text()) || 0.00;   // is input? use val() if input
                 obj.net_value     = parseFloat(currentRow.find(".net-value").text()) || 0.00;     // fixed
                 obj.sdisc_value   = parseFloat(currentRow.find(".sdiscval").text()) || 0.00;
                 obj.mpodisc_value   = parseFloat(currentRow.find(".mpodiscval").text()) || 0.00;
                 obj.final_value   = parseFloat(currentRow.find(".finalval").text()) || 0.00;
+                obj.tk_dis_amount = parseFloat(currentRow.find(".tkDis").val()) || 0.00;
                 obj.unit_price    = parseFloat(currentRow.find(".product_sub").text()) || 0.00;   // text cell
                 product.push(obj);
                 productCount++;
@@ -479,7 +541,7 @@ input:checked + .slider:before {
                 toastr.error('Product Should Not Be Empty');
                 return;
             }
-            // $.blockUI();
+            $.blockUI();
             // console.log(reference.val());
             const fd = new FormData();
             fd.append('dates', dates.val());
@@ -525,72 +587,202 @@ input:checked + .slider:before {
                         console.log(response);
                         toastr.error(response["message"])
                     }
-                    // $.unblockUI();
+                    $.unblockUI();
                 }
             });
         });
-            document.addEventListener('change', function(e) {
-                if(e.target && e.target.classList.contains('vatToggle')) {
-                    let toggle = e.target;
-                    let input = toggle.closest('td').querySelector('.vatPer');
+            // document.addEventListener('change', function(e) {
+            //     if(e.target && e.target.classList.contains('vatToggle')) {
+            //         let toggle = e.target;
+            //         let input = toggle.closest('td').querySelector('.vatPer');
             
-                    // Save current value if turning OFF
-                    if(!input.dataset.savedValue) input.dataset.savedValue = input.value;
+            //         // Save current value if turning OFF
+            //         if(!input.dataset.savedValue) input.dataset.savedValue = input.value;
+            
+            //         if(toggle.checked) {
+            //             // ON: make writable and restore previous value
+            //             input.readOnly = false;
+            //             input.value = input.dataset.savedValue || '';
+            //             input.focus();
+            //         } else {
+            //             // OFF: make readonly and set fixed 17.40
+            //             input.dataset.savedValue = input.value; // remember typed value
+            //             input.readOnly = true;
+            //             input.value = "17.40";
+            //         }
+            //         recalcRow(toggle.closest('tr'));
+            //     }
+            // });
+            
+            document.addEventListener('change', function(e) {
+            
+                if(e.target && e.target.classList.contains('vatToggle')) {
+            
+                    let toggle = e.target;
+                    let row = toggle.closest('tr');
+                    let input = row.querySelector('.vatPer');
+            
+                    // Global VAT toggle
+                    let vatOfToggle = document.getElementById('toggleVatof');
+            
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Global VAT OFF
+                    |--------------------------------------------------------------------------
+                    */
+            
+                    if (vatOfToggle && !vatOfToggle.checked) {
+            
+                        input.readOnly = true;
+                        input.value = "0.00";
+            
+                        recalcRow(row);
+            
+                        return;
+                    }
+            
+            
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Global VAT ON
+                    |--------------------------------------------------------------------------
+                    */
+            
+                    // Save current value
+                    if (!input.dataset.savedValue) {
+                        input.dataset.savedValue = input.value;
+                    }
+            
             
                     if(toggle.checked) {
-                        // ON: make writable and restore previous value
+            
+                        // Row VAT ON
                         input.readOnly = false;
-                        input.value = input.dataset.savedValue || '';
+            
+                        input.value = input.dataset.savedValue || "17.40";
+            
                         input.focus();
+            
                     } else {
-                        // OFF: make readonly and set fixed 17.40
-                        input.dataset.savedValue = input.value; // remember typed value
+            
+                        // Row VAT OFF
+                        input.dataset.savedValue = input.value;
+            
                         input.readOnly = true;
+            
                         input.value = "17.40";
                     }
-                    recalcRow(toggle.closest('tr'));
+            
+            
+                    recalcRow(row);
                 }
             });
-            document.addEventListener('change', function(e) {
-                if(e.target && e.target.classList.contains('rdiscToggle')) {
-                    let toggle = e.target;
-                    let input = toggle.closest('td').querySelector('.rdiscPer');
             
-                    // Save current value if turning OFF
-                    if(!input.dataset.savedValue) input.dataset.savedValue = input.value;
             
-                    if(toggle.checked) {
-                        // ON: make writable and restore previous value
-                        input.readOnly = false;
-                        input.value = input.dataset.savedValue || '';
-                        input.focus();
-                    } else {
-                        // OFF: make readonly and set fixed 17.40
-                        input.dataset.savedValue = input.value; // remember typed value
-                        input.readOnly = true;
-                        input.value = $("#rdisc").val();
-                    }
-                    recalcRow(toggle.closest('tr'));
-                }
-            });
+            
+// Handle row toggle changes
+document.addEventListener('change', function(e) {
+    if (e.target && e.target.classList.contains('rdiscToggle')) {
+        let toggle = e.target;
+        let input = toggle.closest('td').querySelector('.rdiscPer');
+
+        if (toggle.checked) {
+            // ON: editable by user, restore last typed value if any
+            input.readOnly = false;
+            input.value = input.dataset.savedValue || input.value; // restore previous user value
+            input.focus();
+        } else {
+            // OFF: readonly, save current typed value before overwriting
+            input.dataset.savedValue = input.value; // store user input
+            input.readOnly = true;
+            input.value = document.querySelector('#rdisc').value; // set to #rdisc
+        }
+
+        recalcRow(toggle.closest('tr'));
+    }
+});
+
+// Handle #rdisc changes
+document.querySelector('#rdisc').addEventListener('input', function(e) {
+    let newVal = e.target.value;
+
+    document.querySelectorAll('.rdiscToggle').forEach(function(toggle) {
+        if (!toggle.checked) { // update only when toggle is OFF
+            let input = toggle.closest('td').querySelector('.rdiscPer');
+            input.value = newVal;
+            recalcRow(toggle.closest('tr'));
+        }
+    });
+});
+
+
+// Handle row toggle changes
+document.addEventListener('change', function(e) {
+    if (e.target && e.target.classList.contains('sdiscToggle')) {
+        let toggle = e.target;
+        let input = toggle.closest('td').querySelector('.sdiscPer');
+
+        if (toggle.checked) {
+            // ON: editable by user, restore last typed value if any
+            input.readOnly = false;
+            input.value = input.dataset.savedValue || input.value; // restore previous user value
+            input.focus();
+        } else {
+            // OFF: readonly, save current typed value before overwriting
+            input.dataset.savedValue = input.value; // store user input
+            input.readOnly = true;
+            input.value = document.querySelector('#sdisc').value; // set to #rdisc
+        }
+
+        recalcRow(toggle.closest('tr'));
+    }
+});
+
+// Handle #rdisc changes
+document.querySelector('#sdisc').addEventListener('input', function(e) {
+    let newVal = e.target.value;
+
+    document.querySelectorAll('.sdiscToggle').forEach(function(toggle) {
+        if (!toggle.checked) { // update only when toggle is OFF
+            let input = toggle.closest('td').querySelector('.sdiscPer');
+            input.value = newVal;
+            recalcRow(toggle.closest('tr'));
+        }
+    });
+});
+
+
+
             $("#sdisc, #mpodisc").on("input change", function () {
                 recalcAllRows();
             });
-            $("#rdisc").on("input change", function () {
-                let val = $(this).val() || 0;
+            // $("#rdisc").on("input change", function () {
+            //     let val = $(this).val() || 0;
             
-                // Update all rdiscPer inputs in rows
-                $(".rdiscPer").val(val);
+            //     // Update all rdiscPer inputs in rows
+            //     $(".rdiscPer").val(val);
             
-                // Recalculate all rows
-                recalcAllRows();
-            });
+            //     // Recalculate all rows
+            //     recalcAllRows();
+            // });
             $(document).on("input change", ".rdiscPer", function () {
                 console.log($(this).val());
                 recalcAllRows();
             });
+            $(document).on("input change", ".sdiscPer", function () {
+                console.log($(this).val());
+                recalcAllRows();
+            });
+            $(document).on("input change", ".tkDis", function () {
+                console.log($(this).val());
+                recalcAllRows();
+            });
         });
-        
+        setInterval(function () {
+            $.get('/refresh-token', function (data) {
+                $('meta[name="csrf-token"]').attr('content', data.token);
+            });
+        }, 300000); // 5 min
         function calculation() {
             let netvalue = 0.00;
             let tpvalue = 0.00;
@@ -645,7 +837,9 @@ input:checked + .slider:before {
             let free_quantity = parseFloat(row.find('.free-quantity').val()) || 0;
             let tp = parseFloat(row.find('.tp').val()) || 0;
             let rdiscper = parseFloat(row.find('.rdiscPer').val()) || 0.00;
-            let sdiscper = parseFloat($("#sdisc").val()) || 0.00;
+            let sdiscper = parseFloat(row.find('.sdiscPer').val()) || 0.00;
+            let tkdis = parseFloat(row.find('.tkDis').val()) || 0.00;
+            // let sdiscper = parseFloat($("#sdisc").val()) || 0.00;
             let mpodiscper = parseFloat($("#mpodisc").val()) || 0.00;
             // console.log(rdiscper);
             let ridscamount = (((parseFloat(rdiscper) * tp)/100) * quantity).toFixed(2);
@@ -660,9 +854,14 @@ input:checked + .slider:before {
             let sdiscval = ((parseFloat(net_value)*sdiscper)/100).toFixed(2);
             let net_minus_sdiscval = (parseFloat(net_value) - parseFloat(sdiscval)).toFixed(2);
             let mpodiscval = ((parseFloat(net_minus_sdiscval)*mpodiscper)/100).toFixed(2);
-            let final_val = (parseFloat(net_value) - parseFloat(sdiscval) - parseFloat(mpodiscval)).toFixed(2);
+            let final_val = (parseFloat(net_value) - parseFloat(sdiscval) - parseFloat(mpodiscval) - parseFloat(tkdis)).toFixed(2);
             // let unit_price = quantity ? ((parseFloat(total) + parseFloat(vat) - parseFloat(ridscamount))/(quantity + free_quantity)).toFixed(2) : '0.00';
-            let unit_price = quantity ? (parseFloat(final_val) / (quantity + free_quantity)).toFixed(2):'0.00';
+            // let unit_price = quantity ? (parseFloat(final_val) / (quantity + free_quantity)).toFixed(2):'0.00';
+            let unit_price = quantity 
+                ? Math.floor(parseFloat(final_val) / (quantity + free_quantity) * 100) / 100 
+                : 0.00;
+            
+            unit_price = unit_price.toFixed(2); 
             row.find('.total_tp').text(total);
             row.find('.vat').text(vat);
             row.find('.rdiscamount').text(ridscamount);
@@ -679,6 +878,36 @@ input:checked + .slider:before {
                 recalcRow(this);
             });
         }
+        const toggleVatof = document.getElementById('toggleVatof');
+        const input = document.getElementById('vof');
+        
+        function toggleVofInput() {
+        
+            if (toggleVatof.checked) {
+        
+                input.removeAttribute('readonly');
+        
+            } else {
+        
+                input.setAttribute('readonly', true);
+        
+            }
+        }
+        
+        // Initially apply checked state
+        toggleVofInput();
+        
+        // When checkbox changes
+        toggleVatof.addEventListener('change', function () {
+        
+            toggleVofInput();
+        
+            if (this.checked) {
+                input.value = "17.40";
+                input.focus();
+            }
+        });
+        
         document.getElementById('toggleRdisc').addEventListener('change', function () {
             let input = document.getElementById('rdisc');
             if (this.checked) {

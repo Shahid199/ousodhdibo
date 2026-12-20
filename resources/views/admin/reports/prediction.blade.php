@@ -1,6 +1,14 @@
 @extends('layouts.admin')
 @section('styles')
     <style>
+        table.dataTable {
+            width: 100% !important;
+        }
+        
+        .dataTables_scrollHeadInner,
+        .dataTables_scrollHeadInner table {
+            width: 100% !important;
+        }
         .content-page {
             padding: 0 15px 20px 15px;
             min-height: 90vh !important;

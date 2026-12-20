@@ -1,4 +1,6 @@
 @extends('layouts.admin')
+
+
 @section('content')
 @can('delivery_man_create')
 <div style="margin-bottom: 10px;" class="row">

@@ -1,6 +1,15 @@
 @extends('layouts.admin')
 @section('styles')
     <style>
+        .table.table-striped {
+            font-size: 20px; /* change this value as needed */
+        }
+    
+        /* Optional: adjust header separately */
+        .table.table-striped th {
+            font-size: 21px;
+            font-weight: 600;
+        }
         .sticky-last {
           position: sticky;
           bottom: 0;
@@ -75,12 +84,14 @@
                         <button type="submit" class="py-1 btn btn-secondary mx-md-1">
                             <i class="fa fa-search"></i>
                         </button>
+                        @can('report_download')
                         <button type="submit" class="py-1 btn btn-primary mx-md-1" formaction="{{route('admin.reports.invoice_sales_download')}}" formmethod="GET">
                             <i class="fas fa-download"></i>
                         </button>
-                        <button type="submit" class="py-1 btn btn-primary mx-md-1" formaction="{{route('admin.reports.invoice_sales_download_sum')}}" formmethod="GET">
-                            <i class="fas fa-download text-success"></i>
-                        </button>
+                        @endcan
+                        <!--<button type="submit" class="py-1 btn btn-primary mx-md-1" formaction="{{route('admin.reports.invoice_sales_download_sum')}}" formmethod="GET">-->
+                        <!--    <i class="fas fa-download text-success"></i>-->
+                        <!--</button>-->
                         <a href="{{route('admin.reports.invoice_sales')}}" title="clear filter" class="btn btn-danger"><i class="fas fa-broom"></i></a>
                     </form>
                 </div>
@@ -114,12 +125,12 @@
                             <td class="font-weight-bold"><a href="{{route('admin.invoice.show',$invoice->id)}}" target="_blank" rel="nofollow">{{ $invoice->id }}</a></td>
                             <td>{{number_format($invoice->order_amount,2,'.','')}}</td>
                             <td>{{number_format($invoice->short_amount,2,'.','')}}</td>
-                            <td>{{number_format($invoice->discount,2,'.','')}}({{number_format($invoice->discount_amount,2,'.','')}}৳)</td>
+                            <td>{{number_format($invoice->addi_discount,2,'.','')}}({{number_format($invoice->addi_discount_amount,2,'.','')}}৳)</td>
                             <td>{{number_format($invoice->subtotal,2,'.','')}}</td>
                             <td>{{number_format($invoice->return_amount,2,'.','')}}</td>
-                            <td>{{number_format($invoice->sale_amount,2,'.','')}}</td>
-                            <td>{{number_format($invoice->product_purchase_amount,2,'.','')}}</td>
-                            @if($invoice->sale_amount!=0)
+                            <td>{{number_format($invoice->delivered_amount_after_round,2,'.','')}}</td>
+                            <td>{{number_format($invoice->total_purchase,2,'.','')}}</td>
+                            @if($invoice->delivered_amount_after_round!=0)
                                 <td>{{ number_format($invoice->profit,2,'.','') }}</td>
                             @else 
                                 <td>0.00</td>

@@ -1,56 +1,48 @@
 @extends('layouts.admin')
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<style>
-.dt-loader-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(255, 255, 255, 0.7);
-    z-index: 100;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-size: 1.5rem;
-    display: none;
-}
-</style>
+
+
 @section('content')
     <div class="card">
         <div class="card-header">
             <div class="row align-items-center">
-                <div class="col-lg-6">
+                
+                <!-- Left: Title -->
+                <div class="col-lg-3 col-md-12 mb-2 mb-lg-0">
                     <h4 class="m-0">{{ trans('cruds.customer.title_singular') }} {{ trans('global.list') }}</h4>
-                    <br><br>
-                    <button id="toggleSerial" class="btn btn-primary">Sort By ID</button>
                 </div>
-                <div class="col-lg-6">
-                    @can('customer_create')
-                        <a class="btn btn-sm btn-success float-right"  href="{{ route('admin.customers.create') }}">
-                            {{ trans('global.add') }} {{ trans('cruds.customer.title_singular') }}
-                        </a>
-                    @endcan
-                     @can('product_show_permission')
-                        <a class="btn btn-sm btn-danger float-right" style="margin-right: 20px;" href="{{ route('admin.customers.product_show') }}">
-                            View Product To Customer
-                        </a>
-                    @endcan
-                    
+        
+                <!-- Right: Buttons in one line -->
+                <div class="col-lg-9 col-md-12 text-lg-right">
+                    <div class="btn-group" role="group">
+        
+                        <button id="toggleSerial" class="btn btn-primary">
+                            Sort By ID
+                        </button>
+                        &nbsp;
+                        @can('customer_create')
+                            <a class="btn btn-success" href="{{ route('admin.customers.create') }}">
+                                {{ trans('global.add') }} {{ trans('cruds.customer.title_singular') }}
+                            </a>
+                        @endcan
+                        &nbsp;
+                        @can('product_show_permission')
+                            <a class="btn btn-danger" href="{{ route('admin.customers.product_show') }}">
+                                View Product To Customer
+                            </a>
+                        @endcan
+        
+                    </div>
                 </div>
-                <div class="col-lg-12">
-                    
-                </div>
-
+        
             </div>
         </div>
-
         <div class="card-body">
-            <div class="dt-loader-overlay" id="tableLoader">Loading...</div>
-            <table class=" table table-bordered table-striped table-hover ajaxTable datatable datatable-Customer">
+            <!--<div id="tableLoader">Loading...</div>-->
+            <table class=" table table-bordered table-striped table-hover ajaxTable datatable  datatable-Customer">
                 <thead>
                     <tr>
                         <th>Customer ID</th>
+                        <th>Created At</th>
                         <th>Shop Name</th>
                         <th>Shop Address</th>
                         <th>Zone Name</th>
@@ -58,8 +50,9 @@
                         <th>Contact Person</th>
                         <th>Registered By</th>
                         <th>Status</th>
+                        <th>Permit Device</th>
                         <th></th>
-                        <th>usermac</th>
+                        <!--<th>usermac</th>-->
                     </tr>
                 </thead>
             </table>
@@ -115,16 +108,21 @@
 
             $('.datatable-Customer thead th').each(function() {
                 var title = $(this).text();
-                if (title == 'usermac') {
-                    $(this).html(
-                        ' <select type="text" class="form-control" id="usermac" placeholder="usermac" ></select>'
-                        );
-                }
+                // if (title == 'usermac') {
+                //     $(this).html(
+                //         ' <select type="text" class="form-control" id="usermac" placeholder="usermac" ></select>'
+                //         );
+                // }
                 if (title == 'Customer ID') {
                     $(this).html(
                         ' <input type="text" class="form-control customer_id" name="customer_id" style="width: 80px" value="" placeholder="C ID"/>'
                         );
                 }
+                // if (title == 'Created At') {
+                //     $(this).html(
+                //         ' <input type="text" class="form-control created_at" name="created_at" style="width: 80px" value="" placeholder="created at"/>'
+                //         );
+                // }
                 if (title == 'Shop Address') {
                     $(this).html(
                         ' <input type="text" class="form-control shop_address" name="shop_address" value="" placeholder="Shop Address"/>'
@@ -249,14 +247,14 @@
             });
             let serialMode = false;
             let dtOverrideGlobals = {
-                buttons: dtButtons,
-                scrollY: '700px',
-                scrollCollapse: true,
-                scroller: true,
+                // buttons: dtButtons,
+                // scrollY: '100px',
+                // scrollCollapse: true,
+                // scroller: true,
                 processing: true,
                 serverSide: true,
                 retrieve: true,
-                ordering: true,
+                ordering: false,
                 order: [[7, "desc"]],
                 columnDefs: [
                 {
@@ -280,6 +278,11 @@
                 columns: [{
                         data: 'id',
                         name: 'id',
+                        width: "20%"
+                    },
+                    {
+                        data: 'created_at',
+                        name: 'created_at',
                         width: "20%"
                     },
                     {
@@ -343,18 +346,24 @@
                     //     }
                     // },
                     {
+                        data: 'permit_device',
+                        name: 'permit_device'
+                    },
+                    {
                         data: 'actions',
                         name: '{{ trans('global.actions') }}',
                         width: "20%"
-                    },
-                    {
-                        data: 'usermac',
-                        name: 'usermac',
-                        orderable: false,
-                        searchable: false
                     }
-                ],
-                pageLength: 300
+                    // ,
+                    // {
+                    //     data: 'usermac',
+                    //     name: 'usermac',
+                    //     orderable: false,
+                    //     searchable: false
+                    // }
+                    
+                ],   // same as supplier table
+                pageLength: 100
             };
             let table = $('.datatable-Customer').DataTable(dtOverrideGlobals);
             table.on('draw', function () {

@@ -1,11 +1,17 @@
 @extends('layouts.admin')
 @section('styles')
     <style>
-        .content-page {
-            padding: 0 15px 20px 15px;
-            min-height: 90vh !important;
-            margin-top: 60px;
+
+        .last-row {
+            position: sticky;
+            bottom: 0;
+            background: #f8f9fa;
+            z-index: 1;
         }
+        .big-table th,
+            .big-table td {
+                font-size: 18px;   /* change to 20px if you want bigger */
+            }
     </style>
 @endsection
 @section('content')
@@ -45,10 +51,12 @@
                             <button type="submit" class="mx-md-1  py-1 btn btn-secondary">
                                 <i class="fa fa-search"></i>
                             </button>
+                            @can('report_download')
                             <button type="submit" class="py-1 btn btn-primary"
                                 formaction="{{ route('admin.reports.product_sales_download') }}" formmethod="GET">
                                 <i class="fas fa-download"></i>
                             </button>
+                            @endcan
                             <a href="{{ route('admin.reports.product_sales') }}" title="clear filter"
                                 class="mx-md-1  btn btn-danger"><i class="fas fa-broom"></i></a>
                         </div>
@@ -58,49 +66,46 @@
         </div>
 
         <div class="card-body p-0 m-height-max scrollbar">
-            <table class="table table-striped mb-0 table-sticky">
+            <table class="table table-striped mb-0 table-sticky w-100 big-table">
                 <thead class="table-head">
-                    <th>SL.</th>
-                    <th>Date</th>
-                    <th width="300px">Product Info</th>
-                    <th>Sales quantity</th>
-                    <th>U.S.P (৳)</th>
-                    <th>Total sale price (৳)</th>
-                    <th>U.P.P (৳)</th>
-                    <th colspan="5">Purchase amount (৳)</th>
-                    <th colspan="2">Profit (৳)</th>
+                    <tr>
+                        <th>SL.</th>
+                        <th colspan="2">Product Info</th>
+                        <th>Total Quantity</th>
+                        <th>Purchase Quantity</th>
+                        <!--<th>Invoice Count</th>-->
+                        <th>Total Sale Amount</th>
+                        <th>Total Purchase Amount</th>
+                        <th>Commission</th>
+                    </tr>
                 </thead>
                 <tbody id="tableBody">
                     @forelse($data as $key => $product)
-                    @if($product->profit>0.00)
                         <tr>
                             <td>{{ $key + $page }}</td>
-                            <td>{{ $product->sale_date }}</td>
-                            <td>{{ $product->product_id }}<br>{{ $product->product_name }}<br>{{$product->generic}}<br>{{$product->company}}</td>
+                            <td colspan="2">{{ $product->product_id }}<br>{{ $product->product_name }}<br>{{ optional($product)->generic ?? 'N/A' }}<br>{{$product->company}}</td>
                             <td>{{ $product->total_sale_quantity }}</td>
-                            <td>{{ number_format($product->unit_sale_price,2,'.','') }}</td>
-                            <td>{{ number_format($product->sale_price,2,'.','') }}</td>
-                            <td>{{ number_format($product->unit_purchase_price,2,'.','') }}</td>
-                            <td colspan="5">{{ number_format($product->purchase_amount,2,'.','') }}</td>
-                            <td colspan="2">{{ number_format($product->profit,2,'.','') }}</td>
+                            <td>{{ $product->purchase_count ?? 0 }}</td>
+                            <!--<td>{{ $product->invoice_count ?? 0 }}</td>-->
+                            <td>{{ number_format($product->total_sale_amount,2,'.','') }}</td>
+                            <td>{{ number_format($product->total_purchase_amount,2,'.','') }}</td>
+                            <td>{{ number_format($product->profit,2,'.','') }}</td>
                         </tr>
-                    @endif
                     @empty
-                        <td colspan="5" class="text-center py-3">NO DATA TO SHOW</td>
+                        <tr>
+                            <td colspan="9" class="text-center py-3">NO DATA TO SHOW</td>
+                        </tr>
                     @endforelse
                     <tr class="last-row">
                         <th></th>
                         <th>Totals</th>
                         <th></th>
-                        <th>Sales quantity: <br>{{ $totals['sales_quantity'] }}</th>
+                        <th>{{ $totals['sales_quantity'] }}</th>
+                        <!--<th></th>-->
                         <th></th>
-                        <th>Sales amount (৳): <br>{{ number_format($totals['sale_amount'],2,'.','') }}</th>
-                        <th></th>
-                        <th>Purchase amount (৳): <br>{{ number_format($totals['purchase_amount'],2,'.','') }}</th>
-                        <th></th>
-                        <th></th>
-                        <th colspan="3">Profit (৳): <br>{{ number_format($totals['profit'],2,'.','') }}</th>
-                        <th colspan="2"></th>
+                        <th>{{ number_format($totals['sale_amount'],2,'.','') }}</th>
+                        <th>{{ number_format($totals['purchase_amount'],2,'.','') }}</th>
+                        <th>{{ number_format($totals['profit'],2,'.','') }}</th>
                     </tr>
                 </tbody>
             </table>

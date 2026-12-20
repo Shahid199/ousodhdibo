@@ -1,50 +1,70 @@
-<table class="table productTable table-striped">
+<div class="table-responsive">
+    <table class="table table-striped productTable table-sm text-nowrap">
     <thead>
-    <tr>
-        <th>SL</th>
-        <th>Product Code</th>
-        <th>Product Name</th>
-        <th>Purchase Price</th>
-        <th>Quantity</th>
-        <th>Net Payable</th>
-        <th></th>
-    </tr>
+        <tr>
+            <th>SL</th>
+            <th>Product</th>
+            <th>Product Id</th>
+            <th>Qty</th>
+            <th>Free</th>
+            <th>Total Qty</th>
+            <th>TP</th>
+            <th>Total TP</th>
+            <th>VAT %</th>
+            <th>VAT Amt</th>
+            <th>R Disc %</th>
+            <th>R Disc Amt</th>
+            <th>Net</th>
+            <th>S Disc %</th>
+            <th>S Disc Amt</th>
+            <th>Pree Month Disc</th>
+            <th>TK Disc</th>
+            <th>Final</th>
+            <th>Purchase Price</th>
+        </tr>
     </thead>
     <tbody>
-    @php
-        $total = 0;
-    @endphp
-    @foreach($purchase->products as $key => $product)
-        <tr>
+    @foreach($purchase->products as $key => $row)
+        <tr data-row="{{ $row->id }}">
             <td>{{ $key+1 }}</td>
-            <td>{{ $product->product_id }}</td>
-            <td>{{ $product->product->product_forms->name.' '.$product->product->commercial_name.' ('.$product->product->box_size.' '.$product->product->unit_type.')', }}</td>
-            <td>{{ $product->purchase_price }}</td>
             <td>
-                <form method="POST" class="form-inline" action="{{route('admin.purchase_product_qty.edit',$purchase->id)}}">
-                    @csrf
-                    <input type="hidden" name="product_id" value="{{ $product->product_id }}" />
-                    <div class="form-group input-group">
-                        <input type="number" class="form-control form-control-sm" style="max-width:90px" min="1" name="new_qty" value="{{ $product->quantity }}"/>
-                        <div class="input-group-append">
-                            <button type="submit" class="btn btn-sm btn-outline-success">update</button>
-                        </div>
-                    </div>
-                </form>
+                {{ $row->product->product_forms->name }}
+                {{ $row->product->commercial_name }}
             </td>
-            <td>{{ number_format((float)($product->quantity * $product->purchase_price), 2, '.', '')  }}</td>
-            @php
-                $total = $total + ($product->quantity * $product->purchase_price);
-            @endphp
+            <td>
+                <input type="number"
+                       class="form-control form-control-sm editable"
+                       data-id="{{ $row->id }}"
+                       data-field="{{ $row->product_id }}"
+                       value="{{ $row->product_id }}"
+                       style="width:90px">
+            </td>
+            @foreach([
+                'quantity','free_quantity','total_quantity',
+                'tp','total_tp',
+                'vat_per','vat_amount',
+                'rdisc_per','rdisc_amount',
+                'net_value',
+                'sdisc_per','sdisc_amount',
+                'mpodisc_amount',
+                'tk_dis_amount',
+                'final_amount',
+                'purchase_price'
+            ] as $field)
+
+            <td>
+                <input type="number"
+                       step="0.01"
+                       class="form-control form-control-sm editable"
+                       data-id="{{ $row->id }}"
+                       data-field="{{ $field }}"
+                       value="{{ $row->$field }}"
+                       style="width:90px">
+            </td>
+
+            @endforeach
         </tr>
     @endforeach
-    <tr>
-        <td></td>
-        <td></td>
-        <td></td>
-        <td></td>
-        <td>Total </td>
-        <td>{{ $total }}</td>
-    </tr>
     </tbody>
 </table>
+</div>

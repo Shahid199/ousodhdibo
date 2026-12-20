@@ -199,9 +199,9 @@
                     <img src="{{ asset('Curehealth.png') }}" alt="Logo">
                 </div>
                 <div class="company-info">
-                    <h2>SAS Health Solutions</h2>
-                    <p>Phone: 01717203980 | Email: info@sashealth.ltd</p>
-                    <p>House-50, Road-2, Block-C, Mirpur-6, Dhaka</p>
+                    <h2>SAS HEALTH SOLUTIONS LIMITED</h2>
+                    <p>Phone: 01602969809 | Email: info@sashealth.ltd</p>
+                    <p>180/C, SHERE BANGLA ROAD, HAZARIBAGH, DHAKA -1209</p>
                 </div>
             </div>
             <div class="invoice-title">Invoice</div>
@@ -224,8 +224,8 @@
             </div>
             <div class="company-info">
                 <h2>SAS Health Solutions</h2>
-                <p>Phone: 01717203980 | Email: info@sashealth.ltd</p>
-                <p>House-50, Road-2, Block-C, Mirpur-6, Dhaka</p>
+                <p>Phone: 01602969809 | Email: info@sashealth.ltd</p>
+                <p>180/C, SHERE BANGLA ROAD, HAZARIBAGH, DHAKA -1209</p>
             </div>
         </div>
     
@@ -347,7 +347,7 @@
                 <li>দয়া করে মূল্য পরিশোধ করে পণ্য গ্রহণ করুন।</li>
                 <li>কোনো প্রোডাক্ট রিটার্ন করলে কোনো ধরনের অফার প্রযোজ্য হবে না।</li>
                 <li>আমাদের পক্ষ থেকে কোনো সমস্যা থাকলে আমরা সমাধান করে দিবো।</li>
-                <li>ডেলিভারি সম্পর্কিত কোনো অভিযোগ বা পরামর্শ থাকলে এই নম্বরে (01329655700) এ যোগাযোগ করুন।</li>
+                <li>ডেলিভারি সম্পর্কিত কোনো অভিযোগ বা পরামর্শ থাকলে এই নম্বরে (01602969809) এ যোগাযোগ করুন।</li>
             </ol>
         </div>
     </div>

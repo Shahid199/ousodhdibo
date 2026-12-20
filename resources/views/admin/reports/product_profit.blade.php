@@ -46,12 +46,14 @@
                                 </button>
                             </div>
                             &nbsp;&nbsp;
+                            @can('report_download')
                             <div>
                                 <button type="submit" class="py-1 btn btn-primary"
                                     formaction="{{ route('admin.reports.product_profit_download') }}" formmethod="GET">
                                     <i class="fas fa-download"></i>
                                 </button>
                             </div>
+                            @endcan
                             &nbsp;&nbsp;
                             <div>
                                 <a href="{{ route('admin.reports.product_profit') }}" title="clear filter" class="btn btn-danger">
@@ -68,8 +70,11 @@
                     <th>sl</th>
                     <th>Product ID</th>
                     <th>Product Name</th>
+                    <th>Stauts</th>
                     <th>Sale Price</th>
+                    <th>Unit Price</th>
                     <th>Purchase Price</th>
+                    <th>Last Purchase ID</th>
                 </thead>
                 <tbody id="tableBody">
                     @forelse($data as $key => $product_profit)
@@ -78,16 +83,24 @@
                                 <td>{{$key + $page}}</td>
                                 <td>{{$product_profit->product_id}}</td>
                                 <td>{{$product_profit->product_info}}</td>
+                                <td>{{$product_profit->status}}</td>
                                 <td>{{$product_profit->sale_price}}</td>
+                                <td>{{$product_profit->unite_price}}</td>
                                 <td>{{$product_profit->purchase_price}}</td>
+                                <td class="font-weight-bold"><a href="{{route('admin.purchase.edit',$product_profit->purchase_id)}}" target="_blank" rel="nofollow">{{ $product_profit->purchase_id }}</a></td>
+
                             </tr>
                         @else
                             <tr style="background-color: #FFA07A; color: black;">
                                 <td>{{$key + $page}}</td>
                                 <td>{{$product_profit->product_id}}</td>
                                 <td>{{$product_profit->product_info}}</td>
+                                <td>{{$product_profit->status}}</td>
                                 <td>{{$product_profit->sale_price}}</td>
+                                <td>{{$product_profit->unite_price}}</td>
                                 <td>{{$product_profit->purchase_price}}</td>
+                                <td class="font-weight-bold"><a href="{{route('admin.purchase.edit',$product_profit->purchase_id)}}" target="_blank" rel="nofollow">{{ $product_profit->purchase_id }}</a></td>
+
                             </tr>
                         @endif
                         <tr></tr>

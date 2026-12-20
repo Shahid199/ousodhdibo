@@ -240,11 +240,16 @@ class StockController extends Controller
 
     public function real_stock(Request $request){
 
-        $totalStockValue = DB::table('real_stocks')->select(DB::raw('SUM(quantity*unite_price) as totSum'))->first()->totSum;
+        // $totalStockValue = DB::table('real_stocks')->select(DB::raw('SUM(quantity*unite_price) as totSum'))->first()->totSum;
+        $totalStockValue = DB::table('real_stocks')
+                            ->where('quantity', '>', 0)
+                            ->selectRaw('SUM(quantity * unite_price) as totSum')
+                            ->first()
+                            ->totSum;
         if ($request->ajax()) {
             $query = RealStock::with(['product',
                 'last_purchase_price', 'product.product_forms', 'product.manufacturing_company', 'product.product_generics', 'product.media'
-            ])->orderBy('product_id', 'desc')->select(sprintf('%s.*', (new RealStock())->table));
+            ])->orderBy('quantity', 'desc')->select(sprintf('%s.*', (new RealStock())->table));
 
             if ($request->manufacturing_company_id) {
                 $query->whereHas('product', function (Builder $query) use ($request) {
@@ -340,6 +345,12 @@ class StockController extends Controller
                     $query->whereHas('product', function (Builder $query) use ($keyword) {
                         $query->where('status','like','%'."ctive");
                     });
+            });
+            
+            $table->filterColumn('sale_price', function ($query, $keyword) {
+                $query->whereHas('product', function (Builder $query) use ($keyword) {
+                    $query->where('sale_price', 'like',  $keyword . '%');
+                });
             });
 
             $table->rawColumns(['product_name','sale_price','status']);

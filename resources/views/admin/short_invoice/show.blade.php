@@ -101,13 +101,11 @@
         </div>
     </div>
     <div class="card">
-        <div class="card-header">
-            Short Products Details
-        </div>
         <div class="card-body">
-             <div class="col-12">
-                <table class="table productTable">
-                    <thead>
+             <!--<div class="col-12">-->
+            <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                <table class="table productTable table table-bordered productTable mb-0">
+                    <thead class="sticky-top bg-white">
                     <tr>
                         <th>SL</th>
                         <th>Product Info</th>
@@ -121,7 +119,7 @@
                         <th>Short Value</th>
                         <th>Created At</th>
                         <th>Updated At</th>
-                        <th></th>
+                        <!--<th></th>-->
                     </tr>
                     </thead>
                     <tbody>

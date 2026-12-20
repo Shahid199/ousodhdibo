@@ -38,7 +38,8 @@
                 </thead>
                 <tbody>
                     @foreach($roles as $key => $role)
-                        <tr data-entry-id="{{ $role->id }}">
+                        @if($role->title!="SA")
+                            <tr data-entry-id="{{ $role->id }}">
                             <td>
 
                             </td>
@@ -77,6 +78,7 @@
                             </td>
 
                         </tr>
+                        @endif
                     @endforeach
                 </tbody>
             </table>

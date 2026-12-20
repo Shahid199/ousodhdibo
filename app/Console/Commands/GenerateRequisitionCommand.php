@@ -9,6 +9,7 @@ use App\Models\OrderProduct;
 use App\Models\Product;
 use App\Models\Requisition;
 use App\Models\SaveRequisition;
+use App\Models\Holiday;
 use App\Models\SiteSetting;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -26,10 +27,17 @@ class GenerateRequisitionCommand extends Command
      * The console command description.
      */
     protected $description = 'Generate requisition while skipping holidays and Fridays with special Saturday handling';
+    
+    // protected $holidayDates = [];
 
-    /**
-     * Hard-coded holiday calendar (for example purposes).
-     */
+    public function __construct()
+    {
+        parent::__construct(); // 👈 MUST be first line
+
+        // $this->holidayDates = Holiday::where('del', 0)
+        //     ->pluck('date')
+        //     ->toArray();
+    }
     protected $holidayDates = [
         // 2025
         '2025-02-21',
@@ -47,13 +55,11 @@ class GenerateRequisitionCommand extends Command
         '2025-10-01',
         '2025-10-02',
         '2025-12-16',
-        '2025-12-25',
     
         // 2026
+        '2026-02-04',
         '2026-02-21',
-        '2026-03-17',
         '2026-03-26',
-        '2026-04-14',
         '2026-05-01',
         '2026-05-14',
         '2026-05-27',
@@ -62,10 +68,10 @@ class GenerateRequisitionCommand extends Command
         '2026-07-17',
         '2026-07-18',
         '2026-07-19',
-        '2026-08-15',
+        '2026-08-05',
         '2026-08-07',
-        '2026-10-24',
-        '2026-10-05',
+        '2026-10-21',
+        '2026-11-07',
         '2026-12-16',
         '2026-12-25',
     ];
@@ -101,6 +107,8 @@ class GenerateRequisitionCommand extends Command
 
             $fromDate = $fromDateCursor->format('Y-m-d') . ' 07:01:00';
             $toDate   = $today->format('Y-m-d') . ' 07:00:59';
+            // $fromDate = '2026-04-30 09:04:05';
+            // $toDate   = '2026-04-30 22:41:29';
 
             $this->info("Generating for range:");
             $this->info("From: $fromDate");
@@ -115,7 +123,7 @@ class GenerateRequisitionCommand extends Command
         $back = $today->diffInDays($cursorDate);
 
         $fromDate = $cursorDate->format('Y-m-d') . ' 07:01:00';
-        $toDate   = $today->format('Y-m-d') . ' 23:59:00';
+        $toDate   = $today->format('Y-m-d') . ' 07:00:59';
 
         $this->info("Calculated daily range with $back day(s) gap:");
         $this->info("From: $fromDate");
@@ -160,16 +168,17 @@ class GenerateRequisitionCommand extends Command
         //     ->where('status', 'Pending')
         //     ->update(['status' => 'Accepted']);
         // ->update(['status' => 'Accepted']);
-        DB::table('orders')
-        ->where('status', 'Pending')
-        ->where(function ($query) use ($from, $to) {
-            $query->whereBetween('created_at', [$from, $to])
-                  ->orWhere(function ($q) use ($from, $to) {
-                      $q->whereNotNull('order_placed_at')
-                        ->whereBetween('order_placed_at', [$from, $to]);
-                  });
-        })
-        ->update(['status' => 'Accepted']);
+        //with pre order system
+        // DB::table('orders')
+        // ->where('status', 'Pending')
+        // ->where(function ($query) use ($from, $to) {
+        //     $query->whereBetween('created_at', [$from, $to])
+        //           ->orWhere(function ($q) use ($from, $to) {
+        //               $q->whereNotNull('order_placed_at')
+        //                 ->whereBetween('order_placed_at', [$from, $to]);
+        //           });
+        // })
+        // ->update(['status' => 'Accepted']);
         $this->info("Generating requisition for period: $from to $to");
         $preOrder = SiteSetting::select(['id', 'activation_time', 'deactivation_time', 'setting_value', 'is_active', 'value1', 'value2'])->find(SiteSetting::PREORDER);
         $preOrderOn = false;
@@ -214,6 +223,47 @@ class GenerateRequisitionCommand extends Command
             //     ->selectRaw('*, sum(quantity) as quantity')
             //     ->whereIn('order_id', json_decode($requisition->order_ids))
             //     ->get();
+            
+            // $orderProducts = OrderProduct::with([
+            //     'product',
+            //     'product.product_forms',
+            //     'product.manufacturing_company'
+            // ])
+            // ->selectRaw("
+            //     order_products.product_id,
+        
+            //     SUM(
+            //         CASE
+            //             WHEN order_products.in_pre_order = 1
+            //             THEN order_products.quantity
+            //             ELSE 0
+            //         END
+            //     ) AS preorder_quantity,
+        
+            //     SUM(
+            //         CASE
+            //             WHEN order_products.in_pre_order = 0
+            //             THEN order_products.quantity
+            //             ELSE 0
+            //         END
+            //     ) AS normal_quantity,
+        
+            //     COALESCE(
+            //         (
+            //             SELECT SUM(ip.quantity)
+            //             FROM invoice_products ip
+            //             INNER JOIN invoices i
+            //                 ON i.id = ip.invoice_id
+            //             WHERE ip.product_id = order_products.product_id
+            //             AND i.status = 'pending'
+            //         ),
+            //         0
+            //     ) AS deliverable_quantity,
+            //     MAX(order_products.id) as id
+            // ")
+            // ->whereIn('order_products.order_id', json_decode($requisition->order_ids))
+            // ->groupBy('order_products.product_id')
+            // ->get();
             
             $orderProducts = OrderProduct::with([
                 'product',
@@ -261,7 +311,7 @@ class GenerateRequisitionCommand extends Command
                         $saved->product_id = $item->product->id;
                         $saved->product_forms = $item->product_forms;
                         $saved->product_name = $item->commercial_name;
-                        $saved->order_stock = $item->normal_quantity;
+                        $saved->order_stock = $item->normal_quantity ?? 0;
                         $saved->preorder_quantity = $item->preorder_quantity ?? 0;
                         $saved->stock_quantity = $item->stock->quantity;
                         if($saved->preorder_quantity > 0 ){
@@ -270,7 +320,8 @@ class GenerateRequisitionCommand extends Command
                         }else{
                             $saved->requisition = $item->stock->quantity > $item->normal_quantity ? 0 : $item->normal_quantity - $item->stock->quantity;
                         }
-                        $saved->purchase_price = $item->stock->last_purchase_price ? $item->stock->last_purchase_price->purchase_price : 0;
+                        // $saved->purchase_price = $item->stock->last_purchase_price ? $item->stock->last_purchase_price->purchase_price : 0;
+                        $saved->purchase_price = $item->stock->unite_price ?? 0.00;
                         $saved->sale_price = $item->product->sale_price;
                         $saved->new_purchase_price = '';
                         $saved->save();

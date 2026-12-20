@@ -6,7 +6,9 @@ use Illuminate\Support\Facades\Route;
 
 
 # Auth
+
 Route::post('/v2/login', [ApiAuthController::class,'login']);
+// Route::post('/v3/login_new', [ApiAuthController::class,'login_new']);
 Route::post('/v2/forgot-request',[ApiAuthController::class,'forgetPassword']);
 Route::post('/v2/registration', [ApiAuthController::class,'register']);
 Route::put('/v2/forget-password',[ApiAuthController::class,'forgetPassword']);
@@ -19,19 +21,31 @@ Route::get('/v2/version', function () {
         'message' => 'Need to be updated.',
         'update_type' => 'major', // or 'optional', 'critical', etc.
         'ios_version' => 1,      // integer version code for iOS
-        'android_version' => 1,  // integer version code for Android
+        // 'android_version' => 3,  // integer version code for Android
+        // 'android_version' => 4,
+        'android_version' => 5,
         'android_store' => 0,
-        'url' => "https://sashealth.ltd/beta_1.0.1_2.apk"
+        // 'url' => "https://sashealth.ltd/sas_health_1_0_2(3).apk"
+        'url' => "https://sashealth.ltd/sashealth_1.0.4(5).apk"
     ]);
 });
 Route::get("/v2/mobile", function(){
-    return response()->json(["message"=>"01717203980"]);
+    return response()->json(["message"=>"01602969809"]);
 });
 Route::get('/v2/zones/{zone_id}/areas',[ApiController::class,'get_area']);
 Route::get('/v2/zones',[ApiController::class,'get_zone']);
+Route::get('/v2/testdata',[ApiController::class,'testData']);
+
 //HomePage
-Route::group(['prefix' => 'v2', 'as' => 'api.', 'namespace' => 'Api\\v2' , 'middleware' => ['auth:sanctum']], function () {
+// Route::group(['prefix' => 'v3', 'as' => 'api.', 'namespace' => 'Api\\v2' , 'middleware' => ['auth:sanctum','check.session']], function () {
+//     Route::post('/logout_new',[ApiAuthController::class,'logout_new']);
+//     Route::get('/profile_info',[ApiController::class,'getProfile']);
+// });
+Route::group(['prefix' => 'v2', 'as' => 'api.', 'namespace' => 'Api\\v2' , 'middleware' => ['auth:sanctum','check.session']], function () {
+    Route::get('/home_product', [ApiController::class, 'homeProduct']);
     //get profile
+    Route::get('/discount',[ApiController::class,'getDiscount']);
+    Route::get('/offer_products',[ApiController::class,'getProductOffer']);
     Route::get('/profile_info',[ApiController::class,'getProfile']);
     Route::get('/get_order_data',[ApiController::class,'getOrdersData']);
     Route::post('/upload_profile_image',[ApiAuthController::class,'uploadImage']);
@@ -53,10 +67,12 @@ Route::group(['prefix' => 'v2', 'as' => 'api.', 'namespace' => 'Api\\v2' , 'midd
     Route::put('/profile/update',[ApiAuthController::class,'updateProfile']);
     Route::put('/profile/password-reset',[ApiAuthController::class,'passwordReset']);
     Route::post('/logout',[ApiAuthController::class,'logout']);
+    
     // checkout & orders
     Route::post('/checkout', [ApiController::class,'checkout']);
     Route::post('/app_checkout', [ApiController::class,'app_checkout']);
     Route::post('/cancel-order', [ApiController::class,'cancelOrder']);
+    Route::post('/cancel-order1', [ApiController::class,'cancelOrder1']);
     Route::post('/request-product', [ApiController::class,'requestProductPost']);
     Route::post('/request-productget', [ApiController::class,'requestProductGet']);
     // notifications

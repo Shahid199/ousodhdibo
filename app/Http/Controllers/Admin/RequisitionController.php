@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 use Yajra\DataTables\Facades\DataTables;
+use Illuminate\Support\Facades\Artisan;
 
 class RequisitionController extends Controller
 {
@@ -58,8 +59,11 @@ class RequisitionController extends Controller
             $exportBtnNew = '<form method="POST" action="' . route("admin.requisition.exportCsvNew") . '" style="display:inline;">' 
                 . csrf_field() . 
                 '<input type="hidden" name="requisition_id" value="' . $row->id . '"/>
-                <button type="submit" class="btn btn-sm btn-warning btn-flat" data-id="' . $row->id . '">Export New</button></form>';
-            
+                <button type="submit" class="btn btn-outline-primary btn-sm px-1 py-2" data-id="' . $row->id . '">Excell New</button></form>';
+            $exportBtnAll = '<form method="POST" action="' . route("admin.requisition.exportCsvAll") . '" style="display:inline;">' 
+                . csrf_field() . 
+                '<input type="hidden" name="requisition_id" value="' . $row->id . '"/>
+                <button type="submit" class="btn btn-outline-primary btn-sm px-1 py-2" data-id="' . $row->id . '">Excell All</button></form>';
             $purchaseExecutiveBtn = '<a class="btn btn-sm btn-info" href="' . route('admin.requisition.purchase_executive', $row->id) . '">Purchase Executive</a>';
             // return '
             // <div class="d-flex flex-column align-items-start">
@@ -80,7 +84,8 @@ class RequisitionController extends Controller
             
             return '
                 <div class="d-flex flex-wrap gap-2">
-                
+                    <a class="btn btn-sm btn-primary" href="' . route('admin.requisition.show', $row->id) . '">View</a>
+                    
                     <a class="btn btn-outline-primary btn-sm px-3 py-2" 
                        href="' . route('admin.requisition.print_new', $row->id) . '">
                         <i class="fas fa-print me-1"></i> Print
@@ -91,7 +96,8 @@ class RequisitionController extends Controller
                         <i class="fas fa-file-invoice me-1"></i> Print 0
                     </a>
                 
-                    ' . $purchaseExecutiveBtn . '
+                    ' . $exportBtnNew . '
+                    ' .$exportBtnAll. '
                 
                 </div>
                 ';
@@ -172,6 +178,15 @@ class RequisitionController extends Controller
 
     public function generateRequisition(Request $request)
     {
+        $exitCode = Artisan::call('requisition:generate');
+        if ($exitCode === 0) {
+            return redirect()->back()->with('success', 'Requisition generated successfully.');
+        }
+        return redirect()->back()->with('error', 'Something went wrong while generating requisition.');
+    }
+    
+    public function generateRequisition_old(Request $request)
+    {
         $preOrder = SiteSetting::select(['id', 'activation_time', 'deactivation_time', 'setting_value', 'is_active', 'value1', 'value2'])->find(SiteSetting::PREORDER);
         $preOrderOn = false;
         if (!is_null($preOrder)) {
@@ -202,10 +217,12 @@ class RequisitionController extends Controller
                 return redirect()->back()->with("success", "Requisition Generated Successfully");
             }
             return redirect()->back()->withErrors("No Requisition generated");
+            
         } catch (\Throwable $th) {
             \Log::debug($th);
             return redirect()->back()->withErrors($th->getMessage());
         }
+    
     }
 
     /**
@@ -297,34 +314,38 @@ class RequisitionController extends Controller
             return redirect()->back()->withErrors("No requisition found");
         }
         try {
-            $orderProducts = OrderProduct::groupBy('product_id')
-                ->selectRaw('*, sum(quantity) as quantity')
-                ->whereIn('order_id', json_decode($requisition->order_ids))
+            $orderProducts = DB::table('save_requisitions')
+                ->selectRaw('ROW_NUMBER() OVER (PARTITION BY company_name ORDER BY product_name) AS serial_number,product_id,
+                            CONCAT(product_forms, " ",product_name) AS commercial_name,
+                            company_name as manufacturing_company,preorder_quantity,
+                            order_stock,stock_quantity as stock,requisition,purchase_price,sale_price')
+                ->where('requisitions_id', $request->requisition_id)
+                ->where('requisition','>',0)
                 ->get();
-            $orderProducts->load('product_real_stock');
-            $orders = $orderProducts->map(function ($product) {
-                $temp = $product;
-                $temp['commercial_name'] =  $product->product->commercial_name;
-                $temp['manufacturing_company'] =  $product->product->manufacturing_company->name;
-                $temp['stock'] =  $product->product_real_stock;
-                return $temp;
-            });
-            $test = collect($orders)->groupBy('manufacturing_company');
-            // dd($test->first()->toArray());
-            unset($orders);
+            $test = collect($orderProducts)->groupBy('manufacturing_company');
+            
             $filename = 'RequisitionNew_' . $request->requisition_id . '_' . date('Y-m-d') . '.csv';
 
             $i = 0;
-            $callback = function () use (&$test, &$i) {
+            $totals = collect([
+                'order' => 0,
+                'stock' => 0,
+                'preorder' => 0,
+                'requisition' => 0,
+                'total' => 0.00
+            ]);
+            $callback = function () use (&$test, &$i, &$totals) {
                 $columns = [
                     "SL",
                     "Product ID",
                     "Product Name",
                     "Company Name",
                     "Ordered Quantity",
-                    "Real Stock Quantity",
+                    "Preorder Quantity",
+                    "Stock Quantity",
                     "Requisition",
                     "Previous Purchase Price",
+                    "Total Amount",
                     "Selling Price",
                     "New Purchase Unit",
                     "New Purchase Price",
@@ -333,24 +354,39 @@ class RequisitionController extends Controller
                 fputcsv($file, $columns);
                 foreach ($test as $items) {
                     foreach ($items as $item) {
-                        if (!is_null($item->stock) &&  $item->stock->quantity < $item->quantity) {
+                            $totals['order'] += $item->order_stock;
+                            $totals['stock'] += $item->stock;
+                            $totals['preorder'] += $item->preorder_quantity;
+                            $totals['requisition'] += $item->requisition;
+                            $totals['total'] += $item->requisition * $item->purchase_price;
                             $columns = [
                                 ++$i,
-                                $item->product->id,
-                                $item->product->product_forms->name . ' ' . $item->product->commercial_name . ' (' . $item->product->box_size . ' ' . $item->product->unit_type . ')',
-                                $item->product->manufacturing_company->name,
-                                $item->quantity,
-                                $item->stock->quantity,
-                                $item->stock->quantity > $item->quantity ? 0 : $item->quantity - $item->stock->quantity,
-                                $item->stock->last_purchase_price ? $item->stock->last_purchase_price->purchase_price : '0',
-                                $item->product->sale_price,
+                                $item->product_id,
+                                $item->commercial_name,
+                                $item->manufacturing_company,
+                                $item->order_stock,
+                                $item->preorder_quantity,
+                                $item->stock,
+                                $item->requisition,
+                                $item->purchase_price,
+                                number_format($item->requisition * $item->purchase_price, 2),
+                                $item->sale_price,
                                 "",
                                 "",
                             ];
                             fputcsv($file, $columns);
-                        }
                     }
                 }
+                fputcsv($file, [
+                "", "",
+                "Totals",
+                "",
+                $totals['order'],
+                $totals['preorder'], 
+                $totals['stock'],
+                $totals['requisition'],"",
+                $totals['total']
+            ]);
                 fclose($file);
             };
             $headers = array(
@@ -360,7 +396,102 @@ class RequisitionController extends Controller
                 "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
                 "Expires"             => "0"
             );
-            // return response()->download(public_path($filename), $filename, $headers)->deleteFileAfterSend(true);
+            return response()->streamDownload($callback, $filename, $headers);
+        } catch (\Throwable $th) {
+            //echo($item);
+            Log::error("requisition_export:" . $th);
+        }
+        //return redirect()->back();
+    }
+    
+    public function exportCsvAll(Request $request)
+    {
+        $requisition = Requisition::find($request->requisition_id);
+        if (is_null($requisition)) {
+            return redirect()->back()->withErrors("No requisition found");
+        }
+        try {
+            $orderProducts = DB::table('save_requisitions')
+                ->selectRaw('ROW_NUMBER() OVER (PARTITION BY company_name ORDER BY product_name) AS serial_number,product_id,
+                            CONCAT(product_forms, " ",product_name) AS commercial_name,
+                            company_name as manufacturing_company,preorder_quantity,
+                            order_stock,stock_quantity as stock,requisition,purchase_price,sale_price')
+                ->where('requisitions_id', $request->requisition_id)
+                ->get();
+            $test = collect($orderProducts)->groupBy('manufacturing_company');
+            
+            $filename = 'RequisitionNew_' . $request->requisition_id . '_' . date('Y-m-d') . '.csv';
+
+            $i = 0;
+            $totals = collect([
+                'order' => 0,
+                'stock' => 0,
+                'preorder' => 0,
+                'requisition' => 0,
+                'total' => 0.00
+            ]);
+            $callback = function () use (&$test, &$i, &$totals) {
+                $columns = [
+                    "SL",
+                    "Product ID",
+                    "Product Name",
+                    "Company Name",
+                    "Ordered Quantity",
+                    "Preorder Quantity",
+                    "Stock Quantity",
+                    "Requisition",
+                    "Previous Purchase Price",
+                    "Total Amount",
+                    "Selling Price",
+                    "New Purchase Unit",
+                    "New Purchase Price",
+                ];
+                $file = fopen('php://output', 'w');
+                fputcsv($file, $columns);
+                foreach ($test as $items) {
+                    foreach ($items as $item) {
+                            $totals['order'] += $item->order_stock;
+                            $totals['stock'] += $item->stock;
+                            $totals['preorder'] += $item->preorder_quantity;
+                            $totals['requisition'] += $item->requisition;
+                            $totals['total'] += $item->requisition * $item->purchase_price;
+                            $columns = [
+                                ++$i,
+                                $item->product_id,
+                                $item->commercial_name,
+                                $item->manufacturing_company,
+                                $item->order_stock,
+                                $item->preorder_quantity,
+                                $item->stock,
+                                $item->requisition,
+                                $item->purchase_price,
+                                number_format($item->requisition * $item->purchase_price, 2),
+                                $item->sale_price,
+                                "",
+                                "",
+                            ];
+                            fputcsv($file, $columns);
+                    }
+                }
+                fputcsv($file, [
+                "", "",
+                "Totals",
+                "",
+                $totals['order'],
+                $totals['preorder'], 
+                $totals['stock'],
+                $totals['requisition'],"",
+                $totals['total']
+            ]);
+                fclose($file);
+            };
+            $headers = array(
+                "Content-type"        => "text/csv",
+                "Content-Disposition" => "attachment; filename=$filename",
+                "Pragma"              => "no-cache",
+                "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
+                "Expires"             => "0"
+            );
             return response()->streamDownload($callback, $filename, $headers);
         } catch (\Throwable $th) {
             //echo($item);

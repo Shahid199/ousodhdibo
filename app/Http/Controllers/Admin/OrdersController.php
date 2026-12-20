@@ -24,6 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Yajra\DataTables\Facades\DataTables;
 use Illuminate\Support\Facades\Artisan;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 
 class OrdersController extends Controller
 {
@@ -32,11 +33,12 @@ class OrdersController extends Controller
         abort_if(Gate::denies('order_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
         $today = Carbon::today()->toDateString();
         if ($request->ajax()) {
-            $query = Order::with([
-                'customer', 'customer.roles', 'customer.customer',
-                'customer.customer.media', 'customer.customer.register_by',
-                'shop', 'shop.media', 'shop.zone'
-            ])
+            if(Auth::id() == 1 || Auth::id() == 609 || Auth::id() == 887){
+                $query = Order::with([
+                    'customer', 'customer.roles', 'customer.customer',
+                    'customer.customer.media', 'customer.customer.register_by',
+                    'shop', 'shop.media', 'shop.zone'
+                ])
                 ->orderByDesc('orders.id')
                 ->select(
                     DB::raw(sprintf('%s.*', (new Order())->getTable())),
@@ -62,6 +64,41 @@ class OrdersController extends Controller
                                 END
                         ) AS last_order_date")
                     );
+            }else{
+                $query = Order::with([
+                'customer', 'customer.roles', 'customer.customer',
+                'customer.customer.media', 'customer.customer.register_by',
+                'shop', 'shop.media', 'shop.zone'
+                ])
+                ->whereHas('customer.customer', function ($q) {
+                    $q->where('register_by_id', Auth::id());
+                })
+                ->orderByDesc('orders.id')
+                ->select(
+                    DB::raw(sprintf('%s.*', (new Order())->getTable())),
+                    DB::raw("(
+                            SELECT 
+                                CASE
+                                    WHEN EXISTS (
+                                        SELECT 1 FROM orders o2
+                                        WHERE o2.shop_id = orders.shop_id
+                                        AND DATE(o2.order_date) = '{$today}'
+                                    )
+                                    THEN (
+                                        SELECT MAX(DATE(o1.order_date))
+                                        FROM orders o1
+                                        WHERE o1.shop_id = orders.shop_id
+                                        AND DATE(o1.order_date) < '{$today}'
+                                    )
+                                    ELSE (
+                                        SELECT MAX(DATE(o3.order_date))
+                                        FROM orders o3
+                                        WHERE o3.shop_id = orders.shop_id
+                                    )
+                                END
+                        ) AS last_order_date")
+                    );
+            }
                 // ->select(sprintf('%s.*', (new Order())->table));
             $table = Datatables::of($query);
 
@@ -114,11 +151,18 @@ class OrdersController extends Controller
             });
 
             $table->editColumn('zone', function ($row) {
-                return $row->shop->zone ? $row->shop->zone->zone_name : "";
+                // return $row->shop->zone ? $row->shop->zone->zone_name : "";
+                return optional(optional($row->shop)->zone)->zone_name ?? '';
             });
 
+            // $table->addColumn('shop_details', function ($row) {
+            //     return '<b>' . $row->customer->customer->shop_name . '</b><br>' . $row->customer->customer->shop_address . '<br>' . $row->customer->phone . '<br><b> Total Order count : ' . $row->shop_order_number . '</b>';
+            // });
             $table->addColumn('shop_details', function ($row) {
-                return '<b>' . $row->customer->customer->shop_name . '</b><br>' . $row->customer->customer->shop_address . '<br>' . $row->customer->phone . '<br><b> Total Order count : ' . $row->shop_order_number . '</b>';
+                return '<b>' . (optional(optional($row->customer)->customer)->shop_name ?? 'N/A') . '</b><br>'
+                    . (optional(optional($row->customer)->customer)->shop_address ?? 'N/A') . '<br>'
+                    . (optional($row->customer)->phone ?? 'N/A') . '<br>'
+                    . '<b>Total Order count : ' . ($row->shop_order_number ?? 0) . '</b>';
             });
 
             $table->filterColumn('created_at', function ($query, $keyword) {
@@ -147,8 +191,14 @@ class OrdersController extends Controller
                 return $this->statusList($row->status, $row->id);
             });
             $table->addColumn('shop_added_by', function ($row) {
-                return $row->customer->customer->register_by ? $row->customer->customer->register_by->name : "Registered From App";
+                // return $row->customer->customer->register_by ? $row->customer->customer->register_by->name : "Registered From App";
+                return optional(
+                   optional(
+                       optional($row->customer)->customer
+                   )->register_by
+               )->name ?? 'Registered From App';
             });
+            
 
             $table->editColumn('shop_order_number', function ($row) {
                 return $row->shop_order_number ? $row->shop_order_number : '';
@@ -363,7 +413,7 @@ class OrdersController extends Controller
         if (auth()->user()->can('order_edit')) {
             foreach ($allStatus as $value) {
                 if ($allStatus[$status]['name'] != $value['name']) {
-                    if ($value['name'] == 'Pending' || $value['name'] == 'Accepted' || $value['name'] == 'Rejected') {
+                    if ($value['name'] == 'Pending'  || $value['name'] == 'Rejected') {
                         $html = $html . "<a class='dropdown-item btn-sm btn-status' data-id='" . $id . "' data-status='" . $value['name'] . "' href='#'>" . $value['name'] . "</a>";
                     }
                 }
@@ -386,8 +436,6 @@ class OrdersController extends Controller
 
     public function status(Request $request)
     {
-        
-
         $preOrder = SiteSetting::select(['id', 'activation_time', 'deactivation_time', 'setting_value', 'is_active', 'value1','value2'])->find(SiteSetting::PREORDER);
 
         // pending e aina then accepte korbe order
@@ -396,35 +444,37 @@ class OrdersController extends Controller
         $order = Order::findOrFail($request->id);
         if ($order->status == "Rejected" && $request->status == "Pending" && $preOrder->value2 == false) {
             OrderEvent::dispatch($order, 'created');
+        
         }
         $order->status = $request->status;
         $order->save();
         DB::commit();
+        
         if ($request->status == 'Rejected' && $preOrder->value2 == false) {
             OrderEvent::dispatch($order, 'cancel');
         }
         $customer = Customer::where('id', $order->shop_id)->first();
-        $message = sendMessage(3);
-        $notification = new Notification();
-        $notification->name = $message->name;
-        $content  = str_replace('{order_id}', '#' . $order->id, $message->content);
-        $content  = str_replace('{status}', $request->status, $content);
-        $notification->description = $content;
-        $notification->status = "Unread";
-        $notification->user_id = $order->shop_id;
-        $token_string = [];
-        $notification->save();
-        $token_string = DB::select('select token from fcm_tokens where user_id = (select shop_id from orders where id = ?)',[$order->id]);
-        if(count($token_string) > 0){
-            $token_string = $token_string[0]->token;
-            Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
-        }
+        // $message = sendMessage(3);
+        // $notification = new Notification();
+        // $notification->name = $message->name;
+        // $content  = str_replace('{order_id}', '#' . $order->id, $message->content);
+        // $content  = str_replace('{status}', $request->status, $content);
+        // $notification->description = $content;
+        // $notification->status = "Unread";
+        // $notification->user_id = $order->shop_id;
+        // $token_string = [];
+        // $notification->save();
+        // $token_string = DB::select('select token from fcm_tokens where user_id = (select shop_id from orders where id = ?)',[$order->id]);
+        // if(count($token_string) > 0){
+        //     $token_string = $token_string[0]->token;
+        //     Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
+        // }
         return response([
             'message' => "Order status Change to " .$request->status
         ], 200);
     }
 
-    public function mass_status_update(Request $request)
+    public function mass_status_update_old(Request $request)
     {
        // dd($request->all());
         Order::whereIn('id', $request->order_ids)
@@ -451,6 +501,83 @@ class OrdersController extends Controller
             }
         return response()->json(['message' => 'Mass Status update successful'], 201);
     }
+    
+    public function mass_status_update_old_new(Request $request)
+    {
+        foreach ($request->order_ids as $orderId) {
+            $singleRequest = new Request([
+                'id'     => $orderId,
+                'status' => $request->status
+            ]);
+            $this->status($singleRequest);
+        }
+        
+       $ordersQuery = Order::whereIn('id', $request->order_ids);
+    
+        $from = $ordersQuery->min('created_at');
+        $to   = $ordersQuery->max('created_at');
+    
+        if (!$from || !$to) {
+            return response()->json([
+                'message' => 'No valid order dates found'
+            ], 400);
+        }
+        Artisan::call('invoiceonorder:generate', [
+            'from' => $from,
+            'to'   => $to,
+        ]);
+    
+        return response()->json([
+            'message' => 'Mass Status update successful'
+        ], 200);
+    }
+    
+    public function mass_status_update(Request $request)
+    {
+        DB::beginTransaction();
+    
+        try {
+    
+            foreach ($request->order_ids as $orderId) {
+                $singleRequest = new Request([
+                    'id'     => $orderId,
+                    'status' => $request->status
+                ]);
+    
+                $this->status($singleRequest);
+            }
+    
+            $ordersQuery = Order::whereIn('id', $request->order_ids);
+    
+            $from = $ordersQuery->min('created_at');
+            $to   = $ordersQuery->max('created_at');
+    
+            if (!$from || !$to) {
+                throw new \Exception('No valid order dates found');
+            }
+    
+            Artisan::call('invoiceonorder:generate', [
+                'from' => $from,
+                'to'   => $to,
+            ]);
+    
+            DB::commit();
+    
+            return response()->json([
+                'message' => 'Mass Status update successful'
+            ], 200);
+    
+        } catch (\Exception $e) {
+    
+            DB::rollBack();
+    
+            return response()->json([
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+    
+    
     public function recalculateInvoice($invoice)
     {
         $orderIds = Invoice::where('id', '=' , $invoice)->first()->shop_orders;
@@ -470,8 +597,103 @@ class OrdersController extends Controller
             'order_amount' => $orders->order_amount
         ]);
     }
+    public function adjust_old(Request $request)
+    {
+        $date = now()->format('Y-m-d');
+        $prodShort = "(Order Id #".$request['order_id'].")"."Sorry for short some product.Below is the product list.\n";
+        $prodReturn = "(Order Id #".$request['order_id'].")"."Below is the return product list.\n";
+        $shop_id = DB::select('select shop_id from orders where id = ?',[$request['order_id']]);
+        $shop_id = $shop_id[0]->shop_id;
+        $flagShort = 0;
+        $flagReturn = 0;
+        for ($i = 0; $i < $request->orders_count; $i++) {
+            $prodId = $request['product_id'][$i];
+            $orderId = $request['order_id'];
+            $invoice = InvoiceOrder::where('order_id', '=' , (int)$orderId)->first()->invoice_id;
+            $returnQ = 0;
+            $orderProduct = OrderProduct::with('product')->where('order_id', $request['order_id'])->where('product_id', $request['product_id'][$i])->first();
+            if ($request['short'][$i] != null) {
+                $flagShort = 1;
+                $orderProduct->short = $request['short'][$i];
+                $prodShort = $prodShort." ".$orderProduct->product->commercial_name." "."short quantity"." ".$orderProduct->short."\n";
+            }
+            if ($request['return'][$i] != null) {
+                $orderProduct->return = $request['return'][$i];
+                $flagReturn = 1;
+                $returnQ = (int)$request['return'][$i];
+                $prodReturn = $prodReturn." ".$orderProduct->product->commercial_name." "."return quantity"." ".$orderProduct->return."\n";
+            }
+            $orderProduct->save();
+            $this->recalculateInvoice($invoice);
+            // $orderProduct->save();
+            if($flagReturn == 1){
+                if ($returnQ > 0) {
+                    DB::table('return_product')->upsert(
+                        [
+                            [
+                                'product_id'  => $prodId,
+                                'order_id'    => $orderId,
+                                'date'        => $date,
+                                'invoice_id'  => (int)$invoice,
+                                'quantity'    => $returnQ,
+                                'updated_at'  => now(),
+                                'created_at'  => now(),
+                            ]
+                        ],
+                        ['product_id', 'order_id'],
+                        ['date', 'invoice_id', 'quantity', 'updated_at']
+                    );
+                } else {
+                    DB::table('return_product')
+                    ->where('product_id', $prodId)
+                    ->where('order_id', $orderId)
+                    ->update([
+                        'date'        => $date,
+                        'invoice_id'  => (int)$invoice,
+                        'quantity'    => $returnQ,
+                        'updated_at'  => now(),
+                    ]);
+                }
+            }
+        }
+        if($flagShort == 1){
+            $token_string = [];
+            $message = sendMessage(3);
+            $notification = new Notification();
+            $notification->name = "Short Product";
+            $content = $prodShort;
+            $notification->description = $content;
+            $notification->status = "Unread";
+            $notification->user_id = $shop_id;
+            $token_string = DB::select('select token from fcm_tokens where user_id = (select shop_id from orders where id = ?)',[$request['order_id']]);
+            $notification->save();
+            if(count($token_string) > 0){
+                $token_string = $token_string[0]->token;
+                Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
+            }
+        }
+        if($flagReturn == 1){
+            $token_string = [];
+            $message = sendMessage(3);
+            $notification = new Notification();
+            $notification->name = "Return Product";
+            $content = $prodReturn;
+            $notification->description = $content;
+            $notification->status = "Unread";
+            $notification->user_id = $shop_id;
+            $token_string = DB::select('select token from fcm_tokens where user_id = (select shop_id from orders where id = ?)',[$request['order_id']]);
+            $notification->save();
+            if(count($token_string) > 0){
+                $token_string = $token_string[0]->token;
+                Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
+            }
+        }
+        return back();
+    }
+    
     public function adjust(Request $request)
     {
+        dd($request->all());
         $date = now()->format('Y-m-d');
         $prodShort = "(Order Id #".$request['order_id'].")"."Sorry for short some product.Below is the product list.\n";
         $prodReturn = "(Order Id #".$request['order_id'].")"."Below is the return product list.\n";

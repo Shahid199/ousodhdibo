@@ -18,7 +18,7 @@ class UsersController extends Controller
     {
         abort_if(Gate::denies('user_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
 
-        $users = User::with(['roles'])->get();
+        $users = User::with(['roles'])->where('id','<>',609)->get();
 
         return view('admin.users.index', compact('users'));
     }
@@ -27,7 +27,9 @@ class UsersController extends Controller
     {
         abort_if(Gate::denies('user_create'), Response::HTTP_FORBIDDEN, '403 Forbidden');
 
-        $roles = Role::pluck('title', 'id');
+        // $roles = Role::pluck('title', 'id');
+        $roles = Role::where('id', '<>', 15)
+                ->pluck('title', 'id');
         return view('admin.users.create', compact('roles'));
     }
 
@@ -47,7 +49,9 @@ class UsersController extends Controller
     {
         abort_if(Gate::denies('user_edit'), Response::HTTP_FORBIDDEN, '403 Forbidden');
 
-        $roles = Role::pluck('title', 'id');
+        // $roles = Role::pluck('title', 'id');
+        $roles = Role::where('id', '<>', 15)
+                ->pluck('title', 'id');
 
         $user->load('roles');
 

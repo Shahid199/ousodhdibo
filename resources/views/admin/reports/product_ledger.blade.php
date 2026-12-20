@@ -53,10 +53,12 @@
                             <button type="submit" class="mx-md-1  py-1 btn btn-secondary">
                                 <i class="fa fa-search"></i>
                             </button>
+                            @can('report_download')
                             <button type="submit" class="py-1 btn btn-primary"
                                 formaction="{{ route('admin.reports.product_ledger_download') }}" formmethod="GET">
                                 <i class="fas fa-download"></i>
                             </button>
+                            @endcan
                             <a href="{{ route('admin.reports.product_ledger') }}" title="clear filter" class="btn btn-danger">
                                     <i class="fas fa-broom"></i>
                             </a>
@@ -70,6 +72,7 @@
                     <th>SL.</th>
                     <th>Product Info</th>
                     <th>Date</th>
+                    <th>Created_at</th>
                     <th>Opening Stock</th>
                     <th>Supplier ID</th>
                     <th>Supplier Name</th>
@@ -97,6 +100,7 @@
                                 {{ $b->product_id }}<br>{{ $b->product_form_name }}&nbsp;{{ $b->product_name }}<br>{{ $b->manufacturing_company_name }}
                             </td>
                             <td>{{ $b->date }}</td>
+                            <td>{{ $b->created_at }}</td>
                             <td>{{ $b->opening_stock }}</td>
                             @if($b->supplier_id > 0)
                                 <td>{{ $b->supplier_id }}</td>

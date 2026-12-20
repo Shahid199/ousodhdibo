@@ -27,8 +27,8 @@
 @section('content')
     <div class="card">
         <div class="card-header py-1 px-2">
+            <h4 class="col-lg-2 col-md-12">Drop Shop List</h4>
             <div class="row align-items-center">
-                <h4 class="col-lg-2 col-md-12">Drop Shop List</h4>
                  <div class="col-lg-10 col-md-8 d-inline-flex flex-row mediaOnly">
                     <form action="{{ route('admin.reports.drop_shop_list') }}" method="GET" class="form-inline"
                         id="filterForm">
@@ -54,7 +54,8 @@
                                 </div>
                             </div>
                             &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                            <input name="zone_id" class="form-control" type="text" placeholder="ID" id="dataInput1" value="{{$query['zone_id']  ?? null}}">
+                            <input name="zone_id" class="form-control" type="text" placeholder="ID" id="dataInput1" value="{{$query['zone_id']  ?? null}}" hidden>
+                            <input name="interval" class="form-control" type="number" placeholder="Interval Days" id="interval" value="{{$query['interval']  ?? null}}">
                             <input type="text" name="start_date" class="date form-control"
                                 value="{{ $query['start_date'] ?? null }}" placeholder="Start Date">
                             <input type="text" name="end_date" class="date form-control"
@@ -62,13 +63,14 @@
                                 <button type="submit" class="mx-md-1  py-1 btn btn-secondary" id="subData">
                                     <i class="fa fa-search"></i>
                                 </button>
+                            @can('report_download')
                             <button type="submit" class="py-1 btn btn-primary mr-md-4"
                                 formaction="{{ route('admin.reports.drop_shop_list_download') }}" formmethod="GET">
                                 <i class="fas fa-download"></i>
                             </button>
+                            @endcan
                             <a href="{{ route('admin.reports.drop_shop_list') }}" title="clear filter"
                                 class="btn btn-danger"><i class="fas fa-broom"></i></a>
-                        
                     </form>
                 </div>
             </div>

@@ -19,17 +19,30 @@ class TopList extends Model
     public function invoices(){
         return $this->hasManyThrough(Invoice::class,TopListInvoice::class,'top_list_id','id','id','invoice_id');
     }
+    public function topListInvoices()
+    {
+        return $this->hasMany(TopListInvoice::class, 'top_list_id');
+    }
 
     public function transactions(){
         return $this->hasMany(Transaction::class,'referenced_to','id')->where('transactions.transaction_head',2);
     }
-
-    public function getTotalAttribute()
+    
+    public function deliveryMan()
     {
-        $total = 0;
-        foreach ($this->invoice as $item) {
-            $total =$total + $item->total;
-        }
-        return $total;
+        return $this->belongsTo(
+            DeliveryMan::class,
+            'delivery_man_id'
+        );
     }
+
+    // public function getTotalAttribute()
+    // {
+    //     $total = 0;
+    //     foreach ($this->invoice as $item) {
+    //         // $total =$total + $item->total;
+    //         $total =$total + $item->delivered_amount_after_round;
+    //     }
+    //     return $total;
+    // }
 }

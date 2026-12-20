@@ -274,11 +274,15 @@ $(function() {
             }
         };
         let table = $('.datatable-Purchase').DataTable(dtOverrideGlobals);
+        $('.button-menu-mobile').on('click', function(e) {
+                $($.fn.dataTable.tables(true)).DataTable()
+                    .columns.adjust();
+            });
         function calculateSum() {
             let totalAmount = 0;
             table.rows({ page: 'current' }).every(function (rowIdx, tableLoop, rowLoop) {
                 var data = this.data();
-                totalAmount += parseFloat(data.amount) || 0;
+                totalAmount += parseFloat(data.final_val_total) || 0;
             });
             $('#total_amount').text(totalAmount.toFixed(2));
         }

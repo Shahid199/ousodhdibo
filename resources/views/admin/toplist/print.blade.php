@@ -13,7 +13,7 @@
 
     <h2 class="text-center">TopList</h2>
     <address class="text-center">
-        <strong style="font-size: 20px">Cure Health</strong> <br>
+        <strong style="font-size: 20px">SAS Health Solutions</strong> <br>
     </address>
     @include('admin.toplist.partials.dm_details',['toplist' => $toplist])
     <div>

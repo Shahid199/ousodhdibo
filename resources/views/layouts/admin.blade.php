@@ -104,19 +104,49 @@
             position: relative !important;
         }
 
-        .navbar-custom {
-            /*background-color: #26759c;*/
-             background-color: #00695c;
-             height: 100px;
-        }
-        
-        /*.navbar-custom {*/
-        /*    background-color: #00695c;*/
-            padding: 25px 0; /* increase top/bottom padding for height */
-        /*    display: flex;*/
-            align-items: center; /* vertically center items */
-        /*    min-height: 100px;*/
-        /*}*/
+/* =========================
+   NAVBAR FIX
+========================= */
+.navbar-custom {
+    background-color: #00695c;
+    height: auto;
+    min-height: 70px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+}
+
+/* =========================
+   TOP MENU ALIGNMENT
+========================= */
+.topnav-menu {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.topnav-menu.float-right {
+    justify-content: flex-end;
+}
+
+.topnav-menu-left {
+    display: flex;
+    align-items: center;
+}
+
+/* =========================
+   LOGO FIX
+========================= */
+.logo-box {
+    display: flex;
+    align-items: center;
+}
+
+.logo-box img {
+    height: 55px !important;
+    width: auto;
+}
+
 
         .modal-header {
             background-color: #edeff1;
@@ -190,15 +220,142 @@
             overflow: hidden;
             height: 20px;
         }
-
-
-.logo-box img {
-    height: 70px !important;
-    width: 70px;
+.notification-link {
+    padding: 8px 12px; /* control click area */
 }
+
+.notification-link {
+    padding: 4px 6px;
+}
+
+.icon-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon-wrapper i {
+    font-size: 24px;
+}
+
+.notification-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: #dc3545;
+    color: #fff;
+    font-size: 10px;
+    width: 14px;
+    height: 14px;
+    line-height: 14px;
+    border-radius: 50%;
+    text-align: center;
+    font-weight: 600;
+}
+.nav-user {
+    display: flex;
+    align-items: center;
+    padding: 6px 10px;
+}
+
+/* Icon visible on mobile */
+.nav-user-wrapper i {
+    font-size: 22px;
+    color: #fff;
+}
+
+/* Dropdown menu mobile fix */
+.profile-dropdown {
+    min-width: 180px;
+}
+.notification-dropdown {
+    width: 280px;
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.notification-item {
+    white-space: normal;
+    font-size: 13px;
+    padding: 8px 12px;
+}
+
+.notification-item.unread {
+    background: #f1f8ff;
+    font-weight: 600;
+}
+/* =========================
+   MOBILE FIX
+========================= */
 @media (max-width: 768px) {
+    .notification-dropdown {
+        position: fixed !important;      /* fix it on screen */
+        top: 60px;                       /* adjust below navbar */
+        left: 0 !important;              /* start from left edge */
+        right: 0 !important;             /* extend to right edge */
+        width: 100% !important;          /* full width */
+        border-radius: 0 !important;     /* no corners */
+        box-shadow: none !important;     /* optional, remove shadow */
+        z-index: 1050;                   /* above everything */
+    }
+
+    .notification-dropdown .dropdown-header,
+    .notification-dropdown .dropdown-item,
+    .notification-dropdown .dropdown-divider,
+    .notification-dropdown #notificationList {
+        text-align: left;
+        padding-left: 15px;
+        padding-right: 15px;
+    }
+
+    .notification-item {
+        white-space: normal;
+        font-size: 13px;
+        padding: 8px 12px;
+    }
+    
+    .notification-item.unread {
+        background: #f1f8ff;
+        font-weight: 600;
+    }
+
+    .topnav-menu {
+        align-items: center;
+    }
+
+    .dropdown.notification-list {
+        position: static;
+    }
+    .navbar-custom {
+        min-height: 60px;
+        padding: 0 8px;
+    }
+
+    
     .logo-box img {
-        height: 100px !important;
+        height: 45px !important;
+    }
+
+    .icon-wrapper i {
+        font-size: 20px;
+    }
+
+    .notification-badge {
+        top: -3px;
+        right: -3px;
+        width: 12px;
+        height: 12px;
+        font-size: 9px;
+        line-height: 12px;
+    }
+
+    .pro-user-name {
+        display: none;
+    }
+    .profile-dropdown {
+        right: 10px !important;
+        left: auto !important;
     }
 }
         /*@media print {*/
@@ -221,15 +378,36 @@
             <div class="container-fluid">
                 <ul class="list-unstyled topnav-menu float-right mb-0 w-75">
 
-                    <li class="d-none d-lg-block w-75">
-                        <form class="app-search w-100 mw-100">
-                            <div class="app-search-box dropdown">
-                                <div class="input-group">
-                                    <input type="search" class="form-control rounded" placeholder="Search..."
-                                        id="top-search">
-                                </div>
+                    <!--<li class="d-none d-lg-block w-75">-->
+                    <!--    <form class="app-search w-100 mw-100">-->
+                    <!--        <div class="app-search-box dropdown">-->
+                    <!--            <div class="input-group">-->
+                    <!--                <input type="search" class="form-control rounded" placeholder="Search..."-->
+                    <!--                    id="top-search">-->
+                    <!--            </div>-->
+                    <!--        </div>-->
+                    <!--    </form>-->
+                    <!--</li>-->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link notification-link" href="#" id="notificationDropdown"
+                           data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                    
+                            <span class="icon-wrapper">
+                                <i class="fa fa-bell"></i>
+                                <span class="notification-badge">7</span>
+                            </span>
+                        </a>
+                    
+                        <!-- DROPDOWN -->
+                        <div class="dropdown-menu dropdown-menu-right notification-dropdown"
+                             aria-labelledby="notificationDropdown">
+                            <div class="dropdown-header">Notifications</div>
+                            <div id="notificationList">
+                                <!-- JS will inject items here -->
                             </div>
-                        </form>
+                            <div class="dropdown-divider"></div>
+                            <a href="#" class="dropdown-item text-center small">View all</a>
+                        </div>
                     </li>
 
 
@@ -239,8 +417,11 @@
                             aria-expanded="false">
                             {{-- <img src="{{ asset('assets/images/users/user-1.jpg') }}" alt="user-image"
                                 class="rounded-circle"> --}}
-                            <span class="pro-user-name ml-1">
-                                {{auth()->user()->name}} <i class="mdi mdi-chevron-down"></i>
+                            <span class="nav-user-wrapper">
+                                <i class="fe-user d-inline d-md-none"></i>
+                                <span class="pro-user-name d-none d-md-inline ml-1">
+                                    {{ auth()->user()->name }} <i class="mdi mdi-chevron-down"></i>
+                                </span>
                             </span>
                         </a>
                         <div class="dropdown-menu dropdown-menu-right profile-dropdown ">
@@ -544,6 +725,33 @@
     <script src="{{ asset('assets/js/app.js') }}"></script>
 
     <script>
+        function loadNotifications(data) {
+            const container = document.getElementById('notificationList');
+            container.innerHTML = '';
+        
+            if (!data.length) {
+                container.innerHTML =
+                    '<span class="dropdown-item text-muted">No notifications</span>';
+                return;
+            }
+        
+            data.forEach(item => {
+                container.innerHTML += `
+                    <a href="${item.url || '#'}"
+                       class="dropdown-item notification-item ${item.unread ? 'unread' : ''}">
+                        ${item.text}
+                        <div class="text-muted small">${item.time}</div>
+                    </a>
+                `;
+            });
+        }
+        
+        /* DEFAULT DATA (replace later with AJAX) */
+        loadNotifications([
+            { text: 'New order received', time: '2 min ago', unread: true },
+            { text: 'Stock low for Paracetamol', time: '1 hour ago', unread: true },
+            { text: 'Purchase approved', time: 'Yesterday', unread: false }
+        ]);
         $(function() {
             const container = $("#successMessageContainer");
             const containerError = $("#errorMessageContainer");

@@ -106,26 +106,9 @@
                             @endforeach
                         </div>
                         <a href="{{ route('admin.invoice.all') }}" class="btn btn-primary">Print All</a>
+                        <a href="{{ route('admin.invoice.print_merge') }}" id="mergePrintBtn" class="btn btn-primary text-white">Merge Print</a>
                     </div>
                 @endcan
-                </div>
-
-                <div class="col-md-5 d-flex justify-content-end align-items-center flex-row">
-                    <form action="{{ route('admin.invoice.generateInvoice') }}" method="post" class="form-inline">
-                        @csrf
-                        <div class="d-inline-flex mr-2">
-                            <label class="label mr-2">From: </label><input type="date" name="from"
-                                value="" required
-                                class="form-control form-control-sm">
-                        </div>
-                        <div class="d-inline-flex">
-                            <label class="label mr-2">To: </label><input type="date" name="to" value="{{ date('Y-m-d') }}"
-                                required
-                                class="form-control form-control-sm">
-                        </div>
-                        <button class="btn btn-success float-right btn-sm ml-2"><i
-                                class="fas fa-spinner fa-spin"></i> Generate Invoice</button>
-                    </form>
                 </div>
             </div>
         </div>
@@ -139,8 +122,10 @@
                         <!--<th style="width: 120px">OrderID’s</th>-->
                         <th>Shop Name</th>
                         <th>Zone</th>
+                        <th>Area</th>
                         <th>Delivery Man</th>
                         {{--                    <th>TQ</th> --}}
+                        <th>Discount Type</th>
                         <th>Disc.(%)</th>
                         <th>T.A</th>
                         <th>Status</th>
@@ -222,6 +207,12 @@
                         ' <select type="text" class="form-control" id="zone_id" placeholder="Zone" ></select>'
                     );
                 }
+                
+                if (title == 'Area') {
+                    $(this).html(
+                        ' <select type="text" class="form-control" id="area_id" placeholder="Area" ></select>'
+                    );
+                }
 
                 if (title == 'Generated Date') {
                     $(this).html(
@@ -232,6 +223,35 @@
                 if (title == 'Invoice ID') {
                     $(this).html(
                         ' <input type="text" class="form-control invoiceID" style="width: 80px" placeholder="Inv.ID" />'
+                    );
+                }
+                if (title == 'Discount Type') {
+                    $(this).html(`
+                        <select class="form-control dtype select2" style="width: 140px">
+                            <option value="">All</option>
+                            <option value="0">Prev Data</option>
+                            <option value="1">Regular</option>
+                            <option value="2">Pre-Month</option>
+                            <option value="3">Special</option>
+                        </select>
+                    `);
+                
+                    // init select2 after DOM update
+                    $('.dtype.select2').select2({
+                        width: 'resolve',
+                        placeholder: 'Disc. Type',
+                        allowClear: true
+                    });
+                }
+                if (title == 'Disc.(%)') {
+                    $(this).html(
+                        ' <input type="text" class="form-control disc" style="width: 80px" placeholder="discount" />'
+                    );
+                }
+                
+                if (title == 'T.A') {
+                    $(this).html(
+                        ' <input type="text" class="form-control total_amount" style="width: 80px" placeholder="Total" />'
                     );
                 }
 
@@ -264,6 +284,23 @@
                 allowClear: true,
                 ajax: {
                     url: "{{ url('ajax/zone') }}",
+                    type: "POST",
+                    headers: {
+                        'X-CSRF-TOKEN': _token
+                    },
+                    processResults: function(data) {
+                        return {
+                            results: data
+                        };
+                    }
+                }
+            });
+            
+            $("#area_id").select2({
+                placeholder: "Area",
+                allowClear: true,
+                ajax: {
+                    url: "{{ url('ajax/area') }}",
                     type: "POST",
                     headers: {
                         'X-CSRF-TOKEN': _token
@@ -335,8 +372,14 @@
                         data: 'zone'
                     },
                     {
+                        data: 'area'
+                    },
+                    {
                         data: 'delivery',
                         width: "20%"
+                    },
+                    {
+                        data: 'discount_type'
                     },
                     {
                         data: 'addi_discount'
@@ -350,7 +393,7 @@
                     }
                 ],
                 lengthMenu: [10, 25, 50, 75, 100, 200],
-                pageLength: 200,
+                pageLength: 300,
                 footerCallback: function(row, data, start, end, display) {
                     var api = this.api();
                     var numRows = api.rows().count();
@@ -359,7 +402,7 @@
                         return typeof i === "string" ? i.replace(/[\$,]/g, "") * 1 : typeof i ===
                             "number" ? i : 0;
                     };
-                    pageTotal = api.column(8).data().reduce(function(a, b) {
+                    pageTotal = api.column(9).data().reduce(function(a, b) {
                         return +intVal(a) + +intVal(b);
                     }, 0);
                     $('.total').empty().append(pageTotal.toFixed(2));
@@ -431,7 +474,28 @@
 
 
 
-
+            $('#mergePrintBtn').on('click', function(e) {
+                e.preventDefault();
+            
+                var rows_selected = table.column(0).checkboxes.selected();
+                var ids = [];
+            
+                $.each(rows_selected, function(index, rowId) {
+                    ids.push(rowId);
+                });
+            
+                if (ids.length === 0) {
+                    alert('Please select at least one invoice.');
+                    return;
+                }
+            
+                // Build query string
+                var baseUrl = $(this).attr('href');
+                var query = $.param({ invoice_ids: ids });
+            
+                // Redirect with GET
+                window.location.href = baseUrl + '?' + query;
+            });
 
 
 

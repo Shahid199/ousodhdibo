@@ -98,10 +98,12 @@
                             <button type="submit" class="mx-md-1  py-1 btn btn-secondary">
                                 <i class="fa fa-search"></i>
                             </button>
+                            @can('report_download')
                             <button type="submit" class="py-1 btn btn-primary"
                                 formaction="{{ route('admin.reports.deliveryman_profit_summary_download') }}" formmethod="GET">
                                 <i class="fas fa-download"></i>
                             </button>
+                            @endcan
                             <a href="{{ route('admin.reports.deliveryman_profit_summary') }}" title="clear filter"
                                 class="mx-md-1  btn btn-danger"><i class="fas fa-broom"></i></a>
                         </div>
@@ -116,34 +118,27 @@
                     <th>SL.</th>
                     <th>Delivery Man<br> info</th>
                     <th>Total Invoices</th>
-                    <th>Full Short<br>Info</th>
-                    <th>Full Return<br>Info</th>
-                    <th>Total Order<br>Amount (৳)</th>
-                    <th> Total Short<br>Amount(৳)</th>
-                    <th>Total Return<br>amount (৳)</th>
-                    <th>Total Discount<br>Amount (৳)</th>
-                    <th>Toltal Delivered<br>Amount (৳)</th>
-                    <th>Toltal Purchased<br>Amount (৳)</th>
-                    <th>Toltal Profit before discount(৳)</th>
-                    <th>Toltal Profit after discount(৳)</th>
+                    <th>Total Order<br>Amount</th>
+                    <th> Total Short<br>Amount</th>
+                    <th>Total Return<br>amount</th>
+                    <th>Total Discount<br>Amount</th>
+                    <th>Toltal Delivered<br>Amount</th>
+                    <th>Toltal Purchased<br>Amount</th>
+                    <th>Toltal Profit</th>
                 </thead>
                 <tbody id="tableBody">
                         @forelse ($data as $index => $d)
                                 <tr>
                                     <td scope="row">{{$index+1}}</td>
                                     <h3><td class="fw-bold fs-10">{{$d['delivery_man_name']?? 'N/A'}}<br>{{$d['delivery_man_code']?? 'N/A'}}<br>{{$d['delivery_man_phone']?? 'N/A'}}</td></h3>
-                                    <td class="fw-bold">{{$d['total_invoices']?? 'N/A'}}</td>
-                                    <td class="fw-bold">{{$d['full_short_invoices_no']?? 'N/A'}}<br>{{number_format($d['full_short_invoices_amount']?? 0,2,'.','')}}</td>
-                                    <td class="fw-bold">{{$d['full_return_invoices_no']?? 'N/A'}}<br>{{number_format($d['full_return_invoices_amount']?? 0,2,'.',',')}}</td>
-                                    <td class="fw-bold">{{number_format($d['total_order'] ?? 0,2,'.',',')}}</td>
-                                    
-                                    <td class="fw-bold">{{number_format($d['total_short'] ?? 0,2,'.',',')}}</td>
-                                    <td class="fw-bold">{{number_format($d['total_return'] ?? 0,2,'.',',')}}</td>
-                                    <td class="fw-bold">{{number_format($d['total_discount'] ?? 0,2,'.',',')}}</td>
-                                    <td class="fw-bold">{{number_format($d['delivered_amount'] ?? 0,2,'.',',')}}</td>
-                                    <td class="fw-bold">{{$d['total_purchase'] ?? 'N/A'}}</td>
-                                    <td class="fw-bold">{{number_format((($d['delivered_amount'] - $d['total_purchase']) + number_format($d['total_discount'] ?? 0,2,'.','')),2,'.',',')}}</td>
-                                    <td class="fw-bold">{{number_format(($d['delivered_amount'] - $d['total_purchase']),2,'.',',')}}</td>
+                                    <td class="fw-bold">{{$d['invoice_count']?? 'N/A'}}</td>
+                                    <td class="fw-bold">{{number_format($d['order_amount'] ?? 0,2,'.',',')}}</td>
+                                    <td class="fw-bold">{{number_format($d['short_amount'] ?? 0,2,'.',',')}}</td>
+                                    <td class="fw-bold">{{number_format($d['return_amount'] ?? 0,2,'.',',')}}</td>
+                                    <td class="fw-bold">{{number_format($d['addi_discount_amount'] ?? 0,2,'.',',')}}</td>
+                                    <td class="fw-bold">{{number_format($d['delivered_amount_after_round'] ?? 0,2,'.',',')}}</td>
+                                    <td class="fw-bold">{{$d['total_purchase_price'] ?? 'N/A'}}</td>
+                                    <td class="fw-bold">{{number_format($d['profit'],2,'.',',')}}</td>
                                 </tr>
                             @empty
                                 <tr>
@@ -155,15 +150,12 @@
                                 <th></th>
                                 <th>Totals:</th>
                                 <th>{{$totals['total_invoices']}}</th>
-                                <th>{{$totals['full_short_invoices_no']}}<br>{{ number_format($totals['full_short_invoices_amount'],2,'.','') }}</th>
-                                <th>{{$totals['full_return_invoices_no']}}<br>{{ number_format($totals['full_return_invoices_amount'],2,'.','') }}</th>
-                                <th>{{ number_format($totals['total_order'],2,'.','') }}</th>
-                                <th>{{ number_format($totals['total_short'],2,'.','') }}</th>
-                                <th>{{ number_format($totals['total_return'],2,'.','') }}</th>
-                                <th>{{ number_format($totals['total_discount'],2,'.','') }}</th>
+                                <th>{{ number_format($totals['order_amount'],2,'.','') }}</th>
+                                <th>{{ number_format($totals['short_amount'],2,'.','') }}</th>
+                                <th>{{ number_format($totals['return_amount'],2,'.','') }}</th>
+                                <th>{{ number_format($totals['discount_amount'],2,'.','') }}</th>
                                 <th>{{ number_format($totals['delivered_amount'],2,'.','') }}</th>
-                                <th>{{ number_format($totals['total_purchase'],2,'.','') }}</th>
-                                <th>{{ number_format(($totals['total_profit'] + $totals['total_discount'] ),2,'.','') }}</th>
+                                <th>{{ number_format($totals['purchase_amount'],2,'.','') }}</th>
                                 <th>{{ number_format(($totals['total_profit']),2,'.','') }}</th>
                             </tr>
                         </tfoot>

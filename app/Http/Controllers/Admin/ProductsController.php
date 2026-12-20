@@ -180,7 +180,7 @@ class ProductsController extends Controller
         if ($request->input('photo', false)) {
             $product->addMedia(storage_path('tmp/uploads/' . basename($request->input('photo'))))->toMediaCollection('photo');
         } else {
-            $product->addMediaFromUrl("https://sashealth.ltd/medicine-2.jpg")->toMediaCollection('photo');
+            $product->addMediaFromUrl("https://sashealth.ltd/sas-fix.png")->toMediaCollection('photo');
         }
 
         $stock = new Stock();
@@ -513,5 +513,171 @@ class ProductsController extends Controller
         );
 
         return response()->streamDownload($callback, $filename, $headers);
+    }
+    
+    
+    public function salePriceUpdatePage()
+    {
+        $companies = ManufacturingCompany::orderBy('name')
+            ->get();
+    
+        return view(
+            'admin.products.sale_price_update',
+            compact('companies')
+        );
+    }
+    
+    public function loadCompanyProducts(Request $request)
+    {
+        $products = Product::select(
+                'products.id',
+                'products.commercial_name as name',
+                'products.mrp',
+                'products.sale_price',
+                'products.discount',
+                'rs.unite_price'
+            )
+            ->join('real_stocks as rs', 'rs.product_id', '=', 'products.id')
+            ->where('products.manufacturing_company_id', $request->company_id)
+            ->orderBy('products.commercial_name', 'asc')
+            ->get();
+    
+        return response()->json([
+            'status' => true,
+            'data' => $products
+        ]);
+    }
+    
+    public function updateSalePrice(Request $request)
+    {
+        DB::beginTransaction();
+    
+        try {
+            $request->validate([
+                'products' => 'required|array',
+                'products.*.id' => 'required|exists:products,id',
+                'products.*.mrp' => 'required|numeric|min:0.00',
+                'products.*.sale_price' => 'required|numeric|min:0.00',
+                'products.*.discount' => 'nullable|numeric|min:0.00',
+            ]);
+    
+            $updated = [];
+            $skipped = [];
+    
+            foreach ($request->products as $item) {
+    
+                $product = Product::find($item['id']);
+    
+                if (!$product) {
+                    continue;
+                }
+    
+                $newMrp       = (float) $item['mrp'];
+                $newSalePrice = (float) $item['sale_price'];
+                $newDiscount  = (float) ($item['discount'] ?? 0);
+    
+                /*
+                ==========================================
+                CHECK FIELD WISE CHANGES
+                ==========================================
+                */
+    
+                $updateData = [];
+    
+                // update mrp only if changed
+                if ((float)$product->mrp != $newMrp) {
+                    $updateData['mrp'] = $newMrp;
+                }
+    
+                // update sale price only if changed
+                if ((float)$product->sale_price != $newSalePrice) {
+                    $updateData['sale_price'] = $newSalePrice;
+                }
+    
+                // update discount only if changed
+                if ((float)$product->discount != $newDiscount) {
+                    $updateData['discount'] = $newDiscount;
+                }
+    
+                /*
+                ==========================================
+                SKIP IF ALL DATA SAME
+                ==========================================
+                */
+    
+                if (empty($updateData)) {
+    
+                    $skipped[] = [
+                        'product_id' => $product->id,
+                        'product_name' => $product->name,
+                        'message' => 'No changes found'
+                    ];
+    
+                    continue;
+                }
+    
+                /*
+                ==========================================
+                STORE OLD DATA
+                ==========================================
+                */
+    
+                $oldData = [
+                    'mrp' => $product->mrp,
+                    'sale_price' => $product->sale_price,
+                    'discount' => $product->discount,
+                ];
+    
+                /*
+                ==========================================
+                UPDATE ONLY CHANGED FIELDS
+                ==========================================
+                */
+    
+                $product->update($updateData);
+    
+                /*
+                ==========================================
+                RESPONSE UPDATED DATA
+                ==========================================
+                */
+    
+                $updated[] = [
+                    'product_id' => $product->id,
+                    'product_name' => $product->name,
+                    'updated_fields' => array_keys($updateData),
+    
+                    'old_data' => $oldData,
+    
+                    'new_data' => [
+                        'mrp' => $updateData['mrp'] ?? $product->mrp,
+                        'sale_price' => $updateData['sale_price'] ?? $product->sale_price,
+                        'discount' => $updateData['discount'] ?? $product->discount,
+                    ]
+                ];
+            }
+    
+            DB::commit();
+    
+            return response()->json([
+                'status' => true,
+                'message' => 'Product sale price update completed',
+    
+                'updated_count' => count($updated),
+                'skipped_count' => count($skipped),
+    
+                'updated' => $updated,
+                'skipped' => $skipped
+            ]);
+    
+        } catch (\Exception $e) {
+    
+            DB::rollBack();
+    
+            return response()->json([
+                'status' => false,
+                'message' => $e->getMessage()
+            ], 500);
+        }
     }
 }

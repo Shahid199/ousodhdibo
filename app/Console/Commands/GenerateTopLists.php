@@ -10,7 +10,41 @@ class GenerateTopLists extends Command
 {
     protected $signature = 'toplists:generate';
     protected $description = 'Generate toplists and toplist_invoices based on today\'s invoices';
-
+    private function storeProduct($id){
+        $products = DB::table('top_list_invoices as tli')
+            ->select(
+                'ip.product_id',
+                DB::raw('MAX(rs.quantity) as real_stock_quantity'),
+                DB::raw('CONCAT(pf.name, " ", p.commercial_name, " (", p.box_size, " Pcs)") as product_name'),
+                DB::raw('SUM(ip.total_quantity) as total_quantity'),
+                DB::raw('SUM(ip.total_quantity * ip.sale_price) as total_sale_amount')
+            )
+            ->join('invoice_products as ip', 'ip.invoice_id', '=', 'tli.invoice_id')
+            ->join('products as p', 'p.id', '=', 'ip.product_id')
+            ->join('real_stocks as rs','rs.product_id','=','p.id')
+            ->leftJoin('product_forms as pf', 'p.product_forms_id', '=', 'pf.id')
+            ->where('tli.top_list_id', $id)
+            ->groupBy('ip.product_id', 'p.commercial_name', 'p.box_size')
+            ->orderBy('p.commercial_name', 'asc')
+            ->get();
+        
+        // Add sort_order
+        $insertData = $products->map(function($item, $key) use ($id) {
+            return [
+                'top_list_id'         => $id,
+                'product_id'          => $item->product_id,
+                'real_stock_quantity' => $item->real_stock_quantity,
+                'product_name'        => $item->product_name,
+                'total_quantity'      => $item->total_quantity,
+                'total_sale_amount'   => $item->total_sale_amount,
+                'created_at'          => now(),
+                'updated_at'          => now(),
+            ];
+        })->toArray();
+        
+        // Bulk insert
+        DB::table('toplist_products')->insert($insertData);
+    }
     public function handle()
     {
         $today = Carbon::now()->format('Y-m-d');
@@ -41,7 +75,6 @@ class GenerateTopLists extends Command
                 } else {
                     $topListId = $topList->id;
                 }
-
                 // Get all invoices for this delivery man today
                 $invoices = DB::table('invoices')
                     ->whereDate('date', $today)
@@ -66,7 +99,7 @@ class GenerateTopLists extends Command
                         ]);
                     }
                 }
-
+                $this->storeProduct($topListId);
                 DB::commit();
                 $this->info("✅ TopList generated for DeliveryMan ID {$deliveryManId}");
             } catch (\Exception $e) {

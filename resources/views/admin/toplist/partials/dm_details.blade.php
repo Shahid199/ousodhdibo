@@ -6,10 +6,10 @@
             Phone : {{ $toplist->delivery->phone }}
         </td>
         <td>
-            Mobile: 01860998499
+            Mobile: 01717203980
         </td>
         <td>
-            Email: curehealth.helpline@gmail.com
+            Email: info@sashealth.ltd
         </td>
         <td>Date: {{ $toplist->date }}</td>
     </tr>

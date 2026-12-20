@@ -31,6 +31,20 @@
                 <span class="help-block">{{ trans('cruds.area.fields.status_helper') }}</span>
             </div>
             <div class="form-group">
+                <label class="required" for="delivery">Delivery Man</label>
+                <div style="padding-bottom: 4px">
+                </div>
+                <select class="form-control select2 {{ $errors->has('delivery') ? 'is-invalid' : '' }}" name="delivery" id="delivery" required>
+                    @foreach($delivery as $id => $del)
+                        <option value="{{ $id }}" {{ old('delivery') == $id ? 'selected' : '' }}>
+                                        {{ $del }}</option>
+                    @endforeach
+                </select>
+                @if($errors->has('delivery'))
+                    <span class="text-danger">{{ $errors->first('delivery') }}</span>
+                @endif
+            </div>
+            <div class="form-group">
                 <button class="btn btn-danger" type="submit">
                     {{ trans('global.save') }}
                 </button>

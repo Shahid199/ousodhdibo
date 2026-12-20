@@ -131,6 +131,28 @@
             </div>
         </div>
     </div>
+    
+    @can('device_permit')
+    <div class="card-body">
+        <form method="POST" action="{{ route("admin.customers.updatedevicepermission", [$customer]) }}" enctype="multipart/form-data">
+            @method('PUT')
+            @csrf
+            <div class="row">
+                <div class="col-4">
+                    <div class="form-group">
+                        <label  class="required"  for="permission">Permission</label>
+                        <input class="form-control {{ $errors->has('permission') ? 'is-invalid' : '' }}" type="number" min="1" name="permission" id="permission" value="{{ old('permission', $customer->permission) }}">
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <button class="btn btn-danger" type="submit">
+                    Update Permisison
+                </button>
+            </div>
+        </form>
+    </div>
+    @endcan
 </div>
 
 

@@ -34,6 +34,9 @@
                             {{ trans('cruds.area.fields.status') }}
                         </th>
                         <th>
+                            Delv. Info
+                        </th>
+                        <th>
                             &nbsp;
                         </th>
                     </tr>
@@ -112,6 +115,7 @@
                         data: 'status',
                         name: 'status'
                     },
+                    {data: 'delivery',name: 'delivery'},
                     {
                         data: 'actions',
                         name: '{{ trans('global.actions') }}'
@@ -125,6 +129,10 @@
             };
             let table = $('.datatable-Area').DataTable(dtOverrideGlobals);
             $('a[data-toggle="tab"]').on('shown.bs.tab click', function(e) {
+                $($.fn.dataTable.tables(true)).DataTable()
+                    .columns.adjust();
+            });
+            $('.button-menu-mobile').on('click', function(e) {
                 $($.fn.dataTable.tables(true)).DataTable()
                     .columns.adjust();
             });

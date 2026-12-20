@@ -14,6 +14,7 @@
         "fruitcake/laravel-cors": "^2.0",
         "guzzlehttp/guzzle": "^7.0.1",
         "hardevine/shoppingcart": "^3.1",
+        "intervention/image": "^2.7",
         "kreait/firebase-php": "^6.9",
         "kreait/firebase-tokens": "^3.0",
         "laravel/dusk": "^6.11",
@@ -22,6 +23,7 @@
         "laravel/tinker": "^2.5",
         "laravel/ui": "^3.3",
         "laraveldaily/laravel-charts": "^0.1.24",
+        "spatie/browsershot": "^3.61",
         "spatie/laravel-medialibrary": "^9.11.2",
         "yajra/laravel-datatables-oracle": "^9.18"
     },

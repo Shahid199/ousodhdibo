@@ -18,15 +18,30 @@ use App\Models\Stock;
 use App\Models\User;
 use App\Models\Zone;
 use App\Models\Area;
+use App\Models\OfferProduct;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
+use App\Services\ProductFeedService;
 
 class ApiController extends Controller
 {
+    public function getDiscount()
+    {
+        $discount =  DB::select('SELECT * FROM offers');
+        return response()->json($discount);
+    }
+    
+    public function getProductOffer()
+    {
+        $productOffer = OfferProduct::with(['product','product.product_forms'])
+                        ->where('disable_status', 1)
+                        ->get();
+        return response()->json($productOffer);
+    }
     
     public function get_area($id)
     {
@@ -61,13 +76,14 @@ class ApiController extends Controller
                     'product.product_generics'
                 ])
                 ->where('status', 'Active')
+                ->orderBy('id','desc')
                 ->get();
         return response()->json($slider);
     }
     
     public function mobile_slider()
     {
-        $slider = Banner::with(['media'])->where('status', 'Active')->get()->makeHidden(['media'])
+        $slider = Banner::with(['media'])->where('status', 'Active')->orderBy('id','desc')->get()->makeHidden(['media'])
             ->transform(function ($s) {
                 return $s->photo->original_url;
             });
@@ -115,7 +131,9 @@ class ApiController extends Controller
                     'media', 'manufacturing_company', 'product_forms', 'product_generics'
                 ]);
             } else {
-                $producsLists = Product::with(['stock', 'media', 'manufacturing_company', 'product_forms', 'product_generics']);
+                $producsLists = Product::with(['stock', 'media', 'manufacturing_company', 'product_forms', 'product_generics'])
+                    ->select('products.*')
+                    ->selectRaw("CONCAT(products.commercial_name, ' (', products.box_size, ' Pcs)') AS commercial_name");
             }
             $producsLists->where('products.status', 'Active');
             if ($request->search) {
@@ -127,7 +145,10 @@ class ApiController extends Controller
                 });
             }
             if ($request->htl) {
-                $producsLists = $producsLists->orderByRaw('(products.sale_price * (products.discount / 100)) DESC');
+                 $producsLists = $producsLists->orderByRaw('products.discount DESC');
+                //  $producsLists = $producsLists->orderByRaw('(products.mrp * products.discount / 100) DESC');
+                // $producsLists =$producsLists->$orderByRaw('products.sale_price - (products.sale_price * (products.discount / 100)) DESC');
+                // $producsLists = $producsLists->orderByRaw('(products.mrp - (products.sale_price * (products.discount / 100))) DESC');
                 $producsLists = $producsLists->paginate(30);
             }
             else{
@@ -151,6 +172,23 @@ class ApiController extends Controller
                     return $p;
                 });
             }
+            
+            // Get only relevant offers (optimized)
+            $offers = OfferProduct::where('disable_status', 1)->get();
+            
+            $producsLists->getCollection()->transform(function ($p) use ($offers) {
+            
+                $offer = $offers->first(function ($o) use ($p) {
+                    return $o->product_id == $p->id;
+                });
+            
+                if ($offer) {
+                    $p->sale_price = $offer->offer_price ?? $p->sale_price;
+                    $p->discount   = $offer->offer_discount ?? $p->discount;
+                }
+            
+                return $p;
+            });
             return response()->json($producsLists);
         }else{
             $producsLists = $obj;
@@ -245,7 +283,7 @@ class ApiController extends Controller
      * Get active products with same product generic
      * @param Integer $id product id
      */
-    public function get_single_product($id)
+    public function get_single_product_old($id)
     {
         $product = Product::with([
             'stock', 'media', 'manufacturing_company', 'product_forms', 'product_generics'
@@ -262,7 +300,83 @@ class ApiController extends Controller
                 ['product_generics_id', '=', $product->product_generics_id]
             ])->limit(20)->get()
         );
+        
+        // Get only relevant offers (optimized)
+        // $offers = OfferProduct::where('disable_status', 1)->get();
+        
+        // $product->getCollection()->transform(function ($p) use ($offers) {
+        
+        //     $offer = $offers->first(function ($o) use ($p) {
+        //         return $o->product_id == $p->id;
+        //     });
+        
+        //     if ($offer) {
+        //         $p->sale_price = $offer->offer_price ?? $p->sale_price;
+        //         $p->discount   = $offer->offer_discount ?? $p->discount;
+        //     }
+        
+        //     return $p;
+        // });
 
+        return response()->json(['data' => new ProductResource($product)], 200);
+    }
+    
+    public function get_single_product($id)
+    {
+        // Fetch product with relationships
+        $product = Product::with([
+            'stock', 
+            'media', 
+            'manufacturing_company', 
+            'product_forms', 
+            'product_generics'
+        ])->where('status', 'Active')->find($id);
+    
+        if (is_null($product)) {
+            return response()->json(['message' => 'Product Not found or Inactive'], 404);
+        }
+    
+        // Get all offers for this product and similar generics
+        $offers = OfferProduct::where('disable_status', 1)
+            ->whereIn('product_id', function($query) use ($product) {
+                $query->select('id')
+                      ->from('products')
+                      ->where('status', 'Active')
+                      ->where(function($q) use ($product) {
+                          $q->where('id', $product->id)
+                            ->orWhere('product_generics_id', $product->product_generics_id);
+                      });
+            })
+            ->get();
+    
+        // Attach similar generics
+        $similarGenerics = Product::with([
+            'stock', 'media', 'manufacturing_company', 'product_forms', 'product_generics'
+        ])->where('status', 'Active')
+          ->where('id', '<>', $product->id)
+          ->where('product_generics_id', $product->product_generics_id)
+          ->limit(20)
+          ->get();
+    
+        // Apply offers to main product
+        $offerForProduct = $offers->firstWhere('product_id', $product->id);
+        if ($offerForProduct) {
+            $product->sale_price = $offerForProduct->offer_price ?? $product->sale_price;
+            $product->discount   = $offerForProduct->offer_discount ?? $product->discount;
+        }
+    
+        // Apply offers to similar generics
+        $similarGenerics->transform(function($p) use ($offers) {
+            $offer = $offers->firstWhere('product_id', $p->id);
+            if ($offer) {
+                $p->sale_price = $offer->offer_price ?? $p->sale_price;
+                $p->discount   = $offer->offer_discount ?? $p->discount;
+            }
+            return $p;
+        });
+    
+        $product->similar_generic = ProductResource::collection($similarGenerics);
+    
         return response()->json(['data' => new ProductResource($product)], 200);
     }
 
@@ -297,11 +411,19 @@ class ApiController extends Controller
                 $preOrderOn = isPreOrderOn($preOrder);
                 $preOrder->estimated_delivery = Carbon::now()->addDays($preOrder->setting_value)->format('d M, Y');
             }
-            $trending = Product::with(['media', 'manufacturing_company', 'product_forms', 'product_generics'])
-                ->where('status', 'Active')
-                ->whereIn('id', $toplistinvoice)
-                ->orderByRaw("FIELD(id, $toplistinvoiceImploded)")
-                ->paginate(25);
+            // $trending = Product::with(['media', 'manufacturing_company', 'product_forms', 'product_generics'])
+            //     ->where('status', 'Active')
+            //     ->whereIn('id', $toplistinvoice)
+            //     ->orderByRaw("FIELD(id, $toplistinvoiceImploded)")
+            //     ->paginate(25);
+            
+            $trending = Product::with(['stock', 'media', 'manufacturing_company', 'product_forms', 'product_generics'])
+                    ->select('products.*')
+                    ->selectRaw("CONCAT(products.commercial_name, ' (', products.box_size, ' Pcs)') AS commercial_name")
+                    ->where('status', 'Active')
+                    ->whereIn('id', $toplistinvoice)
+                    ->orderByRaw("FIELD(id, $toplistinvoiceImploded)")
+                    ->paginate(100);
             if ($preOrderOn && !$preOrder->value2) {
                 $trending->transform(function ($p) use ($preOrder) {
                     if (($p->stock && $p->stock->quantity == 0) || (!$p->stock)) {
@@ -310,6 +432,23 @@ class ApiController extends Controller
                     return $p;
                 });
             }
+            // Get only relevant offers (optimized)
+            $offers = OfferProduct::where('disable_status', 1)->get();
+            
+            $trending->getCollection()->transform(function ($p) use ($offers) {
+            
+                $offer = $offers->first(function ($o) use ($p) {
+                    return $o->product_id == $p->id;
+                });
+            
+                if ($offer) {
+                    $p->sale_price = $offer->offer_price ?? $p->sale_price;
+                    $p->discount   = $offer->offer_discount ?? $p->discount;
+                }
+            
+                return $p;
+            });
+            
             return response()->json($trending);
         }else{
             $trending = $obj;
@@ -887,7 +1026,7 @@ class ApiController extends Controller
                         $notification->save();
                         if(count($token_string) > 0){
                             $token_string = $token_string[0]->token;
-                            Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
+                            // Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
                         }
                     } catch (\Throwable $th) {
                         Log::debug($th->getMessage());
@@ -953,7 +1092,7 @@ class ApiController extends Controller
                         $notification->save();
                         if(count($token_string) > 0){
                             $token_string = $token_string[0]->token;
-                            Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
+                            // Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
                         }
                     } catch (\Throwable $th) {
                         //throw $th;
@@ -1043,7 +1182,7 @@ class ApiController extends Controller
                         $notification->save();
                         if(count($token_string) > 0){
                             $token_string = $token_string[0]->token;
-                            Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
+                            // Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
                         }
                     } catch (\Throwable $th) {
                         Log::debug($th->getMessage());
@@ -1105,7 +1244,7 @@ class ApiController extends Controller
                             $notification->save();
                             if(count($token_string) > 0){
                                 $token_string = $token_string[0]->token;
-                                Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
+                                // Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
                             }
                         } catch (\Throwable $th) {
                             Log::debug($th->getMessage());
@@ -1119,7 +1258,7 @@ class ApiController extends Controller
                     }
                 }
             }
-            return response(array(
+            return response()->json(array(
                 'status' => 'success',
                 'message' => $order_created_message,
                 'order' => $order
@@ -1137,43 +1276,321 @@ class ApiController extends Controller
             ), 401);
         }
     }
+    
+    public function app_checkout_new(Request $request)
+    {
+        $customer = Customer::where('user_id', auth()->id())->first();
+    
+        if ($customer->status != "Active") {
+            return response([
+                'code' => 401,
+                'status' => 'Unauthorized',
+                'message' => 'Customer Not active!',
+            ], 401);
+        }
+    
+        $tokens = DB::select('select token from fcm_tokens where user_id =?', [auth()->id()]);
+        $shopOrderNumber = $this->getShopOrderNumber();
+    
+        $products = $this->prepareProducts($request->cart);
+    
+        $preOrder = SiteSetting::find(SiteSetting::PREORDER);
+        $preOrderOn = !is_null($preOrder) ? isPreOrderOn($preOrder) : false;
+    
+        DB::beginTransaction();
+    
+        try {
+    
+            if ($preOrderOn && !$preOrder->value1 && !$preOrder->value2) {
+    
+                if ($products['in_stock']->count()) {
+                    $order = $this->createOrder($products['in_stock'], $shopOrderNumber);
+                    $this->insertOrderProducts($order, $products['in_stock'], false);
+                    $this->sendNotification($order, 2, $tokens);
+                }
+    
+                if ($products['out_of_stock']->count()) {
+                    $order = $this->createPreOrder($products['out_of_stock'], $shopOrderNumber + 1, $preOrder);
+                    $this->insertOrderProducts($order, $products['out_of_stock'], true);
+                    $this->sendNotification($order, 9, $tokens);
+                }
+    
+            } else {
+    
+                $order = $this->createOrder(
+                    $products['in_stock']->merge($products['out_of_stock']),
+                    $shopOrderNumber
+                );
+    
+                $this->insertOrderProducts($order, $products['in_stock'], false);
+                $this->insertOrderProducts($order, $products['out_of_stock'], false);
+    
+                $this->sendNotification($order, 2, $tokens);
+            }
+    
+            DB::commit();
+    
+        } catch (\Throwable $e) {
+    
+            DB::rollBack();
+            Log::debug("checkout-> ".$e->getMessage());
+            throw $e;
+        }
+    
+        return response([
+            'status' => 'success',
+            'message' => 'Order successfully Created',
+            'order' => $order
+        ], 201);
+    }
+    
+    private function getShopOrderNumber()
+    {
+        $latest = Order::where('shop_id', auth()->id())
+            ->orderBy('id', 'desc')
+            ->first();
+    
+        return $latest ? $latest->shop_order_number + 1 : 1;
+    }
+    
+    private function createOrder($products, $orderNumber)
+    {
+        $total = $products->sum(function ($p) {
+            return $p['sale_price'] * $p['quantity'];
+        });
+    
+        return Order::create([
+            'shop_order_number' => $orderNumber,
+            'shop_id' => auth()->id(),
+            'order_date' => date('Y-m-d'),
+            'amount' => $total,
+            'status' => 'Pending'
+        ]);
+    }
+    
+    private function createPreOrder($products, $orderNumber, $preOrder)
+    {
+        $total = $products->sum(function ($p) {
+            return $p['sale_price'] * $p['quantity'];
+        });
+    
+        $now = Carbon::now();
+    
+        return Order::create([
+            'shop_order_number' => $orderNumber,
+            'shop_id' => auth()->id(),
+            'order_date' => date('Y-m-d'),
+            'amount' => $total,
+            'status' => 'Pending',
+            'order_placed_at' => $now,
+            'created_at' => $now->addDays($preOrder->setting_value)
+        ]);
+    }
+    
+    private function insertOrderProducts($order, $products, $isPreOrder)
+    {
+        foreach ($products as $product) {
+    
+            $stock = Stock::where('product_id', $product["id"])->first();
+    
+            $currentPrice = $stock ? $stock->unite_price : $product['mrp'];
+    
+            OrderProduct::create([
+                'order_id' => $order->id,
+                'product_id' => $product['id'],
+                'quantity' => $product['quantity'],
+                'price' => $product['sale_price'],
+                'mrp' => $product['mrp'],
+                'current_price' => $currentPrice,
+                'discount' => $product['discount'],
+                'sale_price' => $product['sale_price'],
+                'in_pre_order' => $isPreOrder
+            ]);
+        }
+    
+        OrderEvent::dispatch($order, 'created');
+    }
+    
+    private function sendNotification($order, $messageId, $tokens)
+    {
+        try {
+    
+            $message = sendMessage($messageId);
+    
+            $content = str_replace('{order_id}', '#'.$order->id, $message->content);
+            $content = str_replace('{order_date}', date('Y-m-d'), $content);
+    
+            Notification::create([
+                'name' => $message->name,
+                'description' => $content,
+                'status' => 'Unread',
+                'user_id' => $order->shop_id
+            ]);
+    
+            if (count($tokens) > 0) {
+                $token = $tokens[0]->token;
+                Artisan::call('curehealth:sendpushnotification', [
+                    'token' => $token,
+                    'body' => [$message->name, $content]
+                ]);
+            }
+    
+        } catch (\Throwable $e) {
+            Log::debug($e->getMessage());
+        }
+    }
+    
+    private function prepareProducts($cart)
+    {
+        $pids = array_column($cart, 'id');
+    
+        $stocks = Stock::whereIn('product_id', $pids)->get();
+        $cartProducts = DB::table('products')
+            ->select('id', 'product_limits')
+            ->whereIn('id', $pids)
+            ->get();
+    
+        $cartCollection = collect($cart);
+    
+        $products = [
+            'in_stock' => collect([]),
+            'out_of_stock' => collect([]),
+        ];
+    
+        $preOrder = SiteSetting::find(SiteSetting::PREORDER);
+    
+        $cartCollection->transform(function ($cart) use (&$products, $stocks, $cartProducts, $preOrder) {
+    
+            $allowedLimit = $cartProducts
+                ->where("id", $cart["id"])
+                ->first()
+                ->product_limits ?? 5;
+    
+            if ($cart["quantity"] > $allowedLimit) {
+                $cart["quantity"] = $allowedLimit;
+            }
+    
+            $maxStock = (int) optional(
+                $stocks->where('product_id', $cart['id'])->first()
+            )->quantity;
+    
+            if (!$preOrder->value2) {
+    
+                if ($maxStock > 0) {
+    
+                    if ($maxStock >= (int)$cart['quantity']) {
+    
+                        $products['in_stock']->push($cart);
+    
+                    } else {
+    
+                        $old = $cart['quantity'];
+    
+                        $cart['quantity'] = $maxStock;
+                        $products['in_stock']->push($cart);
+    
+                        $cart['quantity'] = $old - $maxStock;
+                        $products['out_of_stock']->push($cart);
+                    }
+    
+                } else {
+    
+                    $products['out_of_stock']->push($cart);
+                }
+    
+            } else {
+    
+                $products['in_stock']->push($cart);
+            }
+    
+            return $cart;
+        });
+    
+        return $products;
+    }
+    
+    
+    
 
     public function cancelOrder(Request $request)
     {
-        $request->validate([
+            $request->validate([
             'order_id' => 'required'
-        ]);
-
-        $preOrder = SiteSetting::select(['id', 'activation_time', 'deactivation_time', 'setting_value', 'is_active', 'value1', 'value2'])->find(SiteSetting::PREORDER);
-
-        DB::beginTransaction();
-        $order = Order::where('id', $request->order_id)->first();
-        if ($order && $order->shop_id != auth()->id()) {
-            return response()->json(["message" => "You're not allowed to cancel another shop order"], 401);
-        }
-        $order->status = "Canceled";
-        $order->save();
-        $message = sendMessage(3);
-        $notification = new Notification();
-        $notification->name = $message->name;
-        $content  = str_replace('{order_id}', '#' . $order->id, $message->content);
-        $content  = str_replace('{status}', $order->status, $content);
-        $notification->description = $content;
-        $notification->status = "Unread";
-        $notification->user_id = auth()->id();
-        $notification->save();
-        $token_string = DB::select('select token from fcm_tokens where user_id =?',[auth()->id()]);
-        if(count($token_string) > 0){
-            $token_string = $token_string[0]->token;
-            Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
-        }
-        DB::commit();
-        if ($preOrder->value2 == false) {
-            OrderEvent::dispatch($order, 'cancel');
-        }
-        return response([
-            'message' => "Successfully Canceled Order!",
-        ], 200);
+            ]);
+    
+            $preOrder = SiteSetting::select(['id', 'activation_time', 'deactivation_time', 'setting_value', 'is_active', 'value1', 'value2'])->find(SiteSetting::PREORDER);
+    
+            DB::beginTransaction();
+            $order = Order::where('id', $request->order_id)->first();
+            if ($order && $order->shop_id != auth()->id()) {
+                return response()->json(["message" => "You're not allowed to cancel another shop order"], 401);
+            }
+            $order->status = "Canceled";
+            $order->save();
+            $message = sendMessage(3);
+            $notification = new Notification();
+            $notification->name = $message->name;
+            $content  = str_replace('{order_id}', '#' . $order->id, $message->content);
+            $content  = str_replace('{status}', $order->status, $content);
+            $notification->description = $content;
+            $notification->status = "Unread";
+            $notification->user_id = auth()->id();
+            $notification->save();
+            $token_string = DB::select('select token from fcm_tokens where user_id =?',[auth()->id()]);
+            if(count($token_string) > 0){
+                $token_string = $token_string[0]->token;
+                // dd($token_string);
+                Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
+            }
+            DB::commit();
+            if ($preOrder->value2 == false) {
+                OrderEvent::dispatch($order, 'cancel');
+            }
+            return response()->json([
+                "message" => "Successfully Canceled Order!",
+            ], 200);
+        
+    }
+    
+    
+    public function cancelOrder1(Request $request)
+    {
+            $request->validate([
+            'order_id' => 'required'
+            ]);
+    
+            $preOrder = SiteSetting::select(['id', 'activation_time', 'deactivation_time', 'setting_value', 'is_active', 'value1', 'value2'])->find(SiteSetting::PREORDER);
+    
+            DB::beginTransaction();
+            $order = Order::where('id', $request->order_id)->first();
+            if ($order && $order->shop_id != auth()->id()) {
+                return response()->json(["message" => "You're not allowed to cancel another shop order"], 401);
+            }
+            $order->status = "Canceled";
+            $order->save();
+            $message = sendMessage(3);
+            $notification = new Notification();
+            $notification->name = $message->name;
+            $content  = str_replace('{order_id}', '#' . $order->id, $message->content);
+            $content  = str_replace('{status}', $order->status, $content);
+            $notification->description = $content;
+            $notification->status = "Unread";
+            $notification->user_id = auth()->id();
+            $notification->save();
+            // $token_string = DB::select('select token from fcm_tokens where user_id =?',[auth()->id()]);
+            // if(count($token_string) > 0){
+            //     $token_string = $token_string[0]->token;
+            //     // dd($token_string);
+            //     Artisan::call('curehealth:sendpushnotification',['token'=>$token_string,'body'=>[$message->name,$content]]);
+            // }
+            DB::commit();
+            // if ($preOrder->value2 == false) {
+            //     OrderEvent::dispatch($order, 'cancel');
+            // }
+            return response()->json([
+                "message" => "Successfully Canceled Order!",
+            ], 200);
+        
     }
 
     // notifications
@@ -1270,6 +1687,34 @@ class ApiController extends Controller
         return response()->json([
             'message' => 'success',
             'data' => $response
+        ]);
+    }
+    
+    
+    public function homeProduct(Request $request)
+    {
+        $type = $request->type ?? '';
+        $page = $request->page ?? 1;
+
+        // authenticated shop/user id
+        $auth = auth()->id() ?? 0;
+        $products = ProductFeedService::getProducts(
+            $type,
+            $page,
+            $auth
+        );
+
+        return response()->json([
+            'success' => true,
+            'type' => $type,
+            'data' => $products
+        ]);
+    }
+    
+    public function testData(){
+        $customer = DB::select('select * from customers');
+        return response()->json([
+            'customers' => $customer
         ]);
     }
 }

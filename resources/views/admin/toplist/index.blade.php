@@ -1,6 +1,7 @@
 @extends('layouts.admin')
 @section('styles')
     <link rel="stylesheet" type="text/css" href="//cdn.jsdelivr.net/bootstrap.daterangepicker/2/daterangepicker.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
     <style>
         .fixed-width {
             max-width: 100px;
@@ -14,8 +15,16 @@
             <div class="row">
                 <div class="col-4">
                     <b>Top List</b>
+                    <a class="ml-3 btn btn-danger" href="#" id="total_amount"></a>
                 </div>
-                <div class="col-8 d-flex justify-content-end align-items-center">
+                
+                <div class="col-md-8 d-flex justify-content-end">
+                    <form id="generateToplistForm" class="form-inline">
+                        @csrf
+                        <button type="submit" class="btn btn-success btn-sm">
+                            Generate Toplist
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -41,8 +50,31 @@
 @section('scripts')
     @parent
     <script type="text/javascript" src="//cdn.jsdelivr.net/bootstrap.daterangepicker/2/daterangepicker.js"></script>
+    
+
     <script>
         $(function() {
+            $('#generateToplistForm').on('submit', function(e) {
+                e.preventDefault(); // prevent normal page reload
+        
+                $.ajax({
+                    url: "{{ route('admin.toplist.generateToplist') }}",
+                    method: "POST",
+                    data: $(this).serialize(),
+                    success: function(response) {
+                        // show success toast
+                        toastr.success(response.message);
+                    },
+                    error: function(xhr) {
+                        // show error toast
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            toastr.error(xhr.responseJSON.message);
+                        } else {
+                            toastr.error('Something went wrong!');
+                        }
+                    }
+                });
+            });
             $('.datatable-TopList thead th').each(function() {
                 var title = $(this).text();
                 
@@ -180,7 +212,10 @@
                     }
                 ],
                 lengthMenu: [10, 25, 50, 75, 100, 200],
-                pageLength: 200,
+                pageLength: 300,
+                drawCallback: function() {
+                    calculateSum();
+                },
                 footerCallback: function(row, data, start, end, display) {
                     // var api = this.api();
                     // var numRows = api.rows().count();
@@ -196,7 +231,6 @@
                         $('.date').val('');
                         table.columns().search('').columns('.date').search('').draw();
                     });
-
                 }
             };
 
@@ -205,6 +239,29 @@
                 $($.fn.dataTable.tables(true)).DataTable()
                     .columns.adjust();
             });
+            $('.button-menu-mobile').on('click', function(e) {
+                $($.fn.dataTable.tables(true)).DataTable()
+                    .columns.adjust();
+            });
+            
+            function calculateSum() {
+                let totalAmount = 0;
+            
+                table.rows({ page: 'current' }).every(function () {
+                    let data = this.data();
+                    // console.log(data);
+                    // if (data.top_list_invoices && Array.isArray(data.top_list_invoices)) {
+                    data.top_list_invoices.forEach(function (invoice) {
+                        console.log(invoice.invoice.delivered_amount_after_round);
+                        totalAmount += parseFloat(invoice.invoice.delivered_amount_after_round) || 0;
+                    });
+                    // }
+                });
+                // console.log(totalAmount);
+            
+                $('#total_amount').text(totalAmount.toFixed(2));
+            }
+            calculateSum();
 
             table.columns().every(function() {
                 var table = this;
