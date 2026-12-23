@@ -1,5 +1,5 @@
 <?php
 
 return [
-    'site_title' => 'SAS Health Solution',
+    'site_title' => 'Oushodh Dibo',
 ];

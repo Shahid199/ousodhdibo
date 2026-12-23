@@ -363,6 +363,48 @@
         /*        display: none !important;*/
         /*    }*/
         /*}*/
+/* ===== Oushodh Dibo topbar: off-white logo part blending into menu green ===== */
+.navbar-custom {
+    background: linear-gradient(90deg, #1f9470 0%, #0f6f55 100%) !important;
+    padding-left: 0 !important;
+    box-shadow: 0 2px 10px rgba(14, 34, 56, .14);
+}
+.navbar-custom .container-fluid { padding-left: 0 !important; }
+
+/* part 1: logo area, off-white fading into the green */
+.navbar-custom .logo-box {
+    height: 70px;
+    padding: 0 14px;
+    background: linear-gradient(90deg, #f5f8f3 0%, #f5f8f3 62%, rgba(245, 248, 243, 0) 100%) !important;
+}
+.navbar-custom .logo-box a { display: flex; align-items: center; height: 100%; }
+.logo-box img { height: 58px !important; }
+
+/* part 2: green area, white icons and text */
+.navbar-custom .button-menu-mobile,
+.navbar-custom .topnav-menu .nav-link,
+.navbar-custom .nav-user-wrapper,
+.navbar-custom .nav-user-wrapper i,
+.navbar-custom .pro-user-name,
+.navbar-custom .icon-wrapper i {
+    color: #ffffff !important;
+}
+.navbar-custom .topnav-menu .nav-link:hover,
+.navbar-custom .topnav-menu .nav-link:hover i,
+.navbar-custom .button-menu-mobile:hover {
+    color: #d9f5e8 !important;
+}
+.navbar-custom .nav-user {
+    background: rgba(255, 255, 255, .14) !important;
+    border-radius: 10px;
+}
+.navbar-custom .nav-user:hover { background: rgba(255, 255, 255, .24) !important; }
+.notification-badge { box-shadow: 0 0 0 2px #17805f; }
+
+@media (max-width: 768px) {
+    .navbar-custom .logo-box { height: 60px; padding: 0 8px; }
+    .logo-box img { height: 45px !important; }
+}
     </style>
 
 </head>
