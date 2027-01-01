@@ -1736,15 +1736,15 @@ class ApiController extends Controller
             'from_date' => 'nullable|date_format:Y-m-d',
             'to_date'   => 'nullable|date_format:Y-m-d',
         ]);
-        $invoices = DB::table('invoices')->get();
-        // $invoices = Invoice::where('shop_id', auth()->id())
-        //     ->when($request->filled('from_date'), fn($q) =>
-        //     $q->whereDate('date', '>=', $request->from_date))
-        //     ->when($request->filled('to_date'), fn($q) =>
-        //     $q->whereDate('date', '<=', $request->to_date))
-        //     ->orderByDesc('id')
-        //     ->paginate(50)
-        //     ->withQueryString();
+        // $invoices = DB::table('invoices')->get();
+        $invoices = Invoice::where('shop_id', auth()->id())
+            ->when($request->filled('from_date'), fn($q) =>
+            $q->whereDate('date', '>=', $request->from_date))
+            ->when($request->filled('to_date'), fn($q) =>
+            $q->whereDate('date', '<=', $request->to_date))
+            ->orderByDesc('id')
+            ->paginate(50)
+            ->withQueryString();
 
         return response()->json(['data' => $invoices]);
     }
