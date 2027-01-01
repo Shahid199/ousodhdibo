@@ -48,7 +48,7 @@ class PurchaseController extends Controller
             });
             $table->editColumn('actions', function ($row) {
                 $viewGate = 'purchase_show';
-                $editGate = 'purchase_edit';
+                $editGate = '';
                 $deleteGate = '';
                 $crudRoutePart = 'purchase';
 
@@ -297,57 +297,321 @@ class PurchaseController extends Controller
     }
 
 
+    // public function store(Request $request)
+    // {
+    //     // return response(array(
+    //     //         'status' => 'error',
+    //     //         'message' => $request->products
+    //     //     ), Response::HTTP_OK);
+        
+    //     ini_set('memory_limit', '512M');
+    //     set_time_limit(300);
+    //     if ($request->has('file') && $request->has('products')) {
+    //         return response(array(
+    //             'status' => 'error',
+    //             'message' => "Can't add both files and products"
+    //         ), Response::HTTP_OK);
+    //     }
+    //     $allProducts = [];
+    //     if ($request->hasFile('file')) 
+    //     {
+        
+    //         $file = $request->file('file');
+        
+    //         if (!$file->isValid()) {
+    //             throw new \Exception('Uploaded CSV file is not valid.');
+    //         }
+            
+    //         $path = $file->getRealPath();
+        
+    //         $rows = array_map(
+    //             'str_getcsv',
+    //             file($path)
+    //         );
+        
+    //         // Remove empty rows
+    //         $rows = array_filter($rows, function ($row) {
+    //             return !empty(array_filter($row));
+    //         });
+        
+    //         // First row = header
+    //         $header = array_shift($rows);
+        
+    //         // Normalize header
+    //         $header = array_map(function ($value) {
+    //             return strtolower(trim($value));
+    //         }, $header);
+        
+    //         // Find column positions
+    //         $productIdIndex = array_search('product_id', $header);
+    //         $tpIndex        = array_search('tp', $header);
+    //         $quantityIndex  = array_search('quantity', $header);
+        
+    //         // Validate required columns
+    //         if (
+    //             $productIdIndex === false ||
+    //             $tpIndex === false ||
+    //             $quantityIndex === false
+    //         ) {
+    //             throw new \Exception(
+    //                 'CSV must contain product_id, tp and quantity columns.'
+    //             );
+    //         }
+        
+    //         /*
+    //         |--------------------------------------------------------------------------
+    //         | Convert CSV rows
+    //         |--------------------------------------------------------------------------
+    //         */
+        
+    //         foreach ($rows as $row) {
+        
+    //             $productId = trim(
+    //                 $row[$productIdIndex] ?? ''
+    //             );
+        
+    //             $tp = (float) (
+    //                 $row[$tpIndex] ?? 0.00
+    //             );
+        
+    //             $quantity = (int) (
+    //                 $row[$quantityIndex] ?? 0
+    //             );
+        
+    //             // Skip empty product
+    //             // if ($productId === '') {
+    //             //     continue;
+    //             // }
+    //             if ($productId === '' || $quantity <= 0) {
+    //                 continue;
+    //             }
+        
+    //             $allProducts[] = [
+        
+    //                 // CSV data
+    //                 'product_id' => $productId,
+    //                 'tp'         => $tp,
+    //                 'quantity'   => $quantity,
+    //                 // Everything else = 0
+    //                 'free_quantity' => 0,
+    //                 'total_tp' => $tp * $quantity,
+    //                 'vat_per' => 0.00,
+    //                 'vat_amount' => 0.00,
+    //                 'rdisc_per' => 0.00,
+    //                 'rdisc_amount' => 0.00,
+    //                 'net_value' => $tp * $quantity,
+    //                 'sdisc_per' => 0.00,
+    //                 'sdisc_value' => 0.00,
+    //                 'mpodisc_value' => 0.00,
+    //                 'tk_dis_amount' => 0.00,
+    //                 'final_value' => $tp * $quantity,
+    //                 'unit_price' => $tp,
+    //             ];
+    //         }
+    //         // dd($allProducts);
+    //     }
+    //     else{
+    //         $allProducts = json_decode($request->products);
+    //     }
+        
+    //     try {
+    //         DB::transaction(function () use ($request,$allProducts) {
+    //             // $purchase = Purchase::create($request->all());
+    //             $purchase = new Purchase();
+    //             $purchase->dates = $request->dates;
+    //             $purchase->voucher_no = $request->voucher_no;
+    //             $purchase->reference = $request->reference;
+    //             $purchase->supplier_id = $request->supplier_id;
+    //             $purchase->receiver_id = (int)$request->receiver_id;
+    //             // $purchase->executive_id = (int)auth()->id();
+    //             $purchase->executive_id = (int)$request->executive_id;
+    //             // $purchase->quantity_total = $request->quantitytotal;
+    //             $purchase->free_quantity_total = $request->freeqtytotal ?? 0;
+    //             // $purchase->tp_total = $request->tptotal;
+    //             // $purchase->total_tp_total = $request->totaltptotal;
+    //             $purchase->vat_total = $request->vattotal ?? 0.00;
+    //             $purchase->rdisc_total = $request->rdisctotal ?? 0.00;
+    //             // $purchase->net_total = $request->nettotal ?? 0.00;
+    //             $purchase->sdisc_per = $request->sdisc ?? 0.00;
+    //             $purchase->mpodisc_per = $request->mpodisc ?? 0.00;
+    //             $purchase->sdisc_total = $request->sdisctotal ?? 0.00;
+    //             $purchase->mpodisc_total = $request->mpodisctotal ?? 0.00;
+    //             // $purchase->final_val_total = $request->finalvaltotal;
+    //             // $purchase->paid = $request->finalvaltotal;
+                
+    //             if ($request->hasFile('file')) {
+    //                 $purchase->quantity_total = collect($allProducts)
+    //                     ->sum('quantity');
+    //                 $purchase->paid = collect($allProducts)
+    //                     ->sum('total_tp');
+    //             $purchase->total_tp_total = collect($allProducts)
+    //                     ->sum('total_tp');
+    //             $purchase->final_val_total = collect($allProducts)
+    //                     ->sum('total_tp');
+    //             $purchase->tp_total = collect($allProducts)
+    //                     ->sum('tp');
+    //             $purchase->net_total = collect($allProducts)
+    //                     ->sum('total_tp');
+    //             } else {
+    //                 $purchase->paid = $request->finalvaltotal;
+    //                 $purchase->total_tp_total = $request->totaltptotal;
+    //                 $purchase->final_val_total = $request->finalvaltotal;
+    //                 $purchase->quantity_total = $request->quantitytotal;
+    //                 $purchase->tp_total = $request->tptotal;
+    //                 $purchase->net_total = $request->nettotal;
+    //             }
+    //             $purchase->save();
+                
+    //             $notFoundProducts = [];
+    //             foreach ($allProducts as $product) {
+    //                     $product = (array) $product;
+    //                 if (is_null(Product::find($product['product_id']))) {
+    //                     array_push($notFoundProducts, $product['product_id']);
+    //                     continue;
+    //                 };
+    //                 $purchaseProduct = new PurchaseProduct();
+    //                 $purchaseProduct->purchase_id = $purchase->id;
+    //                 $purchaseProduct->product_id = $product['product_id'];
+    //                 $purchaseProduct->quantity = $product['quantity'];
+    //                 $purchaseProduct->free_quantity = $product['free_quantity'];
+    //                 $purchaseProduct->tp = $product['tp'];
+    //                 $purchaseProduct->total_tp = $product['total_tp'];
+    //                 $purchaseProduct->total_quantity = $purchaseProduct->quantity + $purchaseProduct->free_quantity;
+    //                 $purchaseProduct->vat_per = $product['vat_per'];
+    //                 $purchaseProduct->vat_amount = $product['vat_amount'];
+    //                 $purchaseProduct->rdisc_per = $product['rdisc_per'];
+    //                 $purchaseProduct->rdisc_amount = $product['rdisc_amount'];
+    //                 $purchaseProduct->net_value = $product['net_value'];
+    //                 $purchaseProduct->sdisc_per = $product['sdisc_per'];
+    //                 $purchaseProduct->sdisc_amount = $product['sdisc_value'];
+    //                 $purchaseProduct->mpodisc_amount = $product['mpodisc_value'];
+    //                 $purchaseProduct->tk_dis_amount = $product['tk_dis_amount'];
+    //                 $purchaseProduct->final_amount = $product['final_value'];
+    //                 $purchaseProduct->purchase_price = $product['unit_price'];
+    //                 $purchaseProduct->save();
+    //                 $stock = Stock::where('product_id', $product['product_id'])->first();
+    //                 if ($stock) {
+    //                     $stock->quantity = $stock->quantity + ($product['quantity'] + $product['free_quantity']);
+    //                     $stock->purchase_date = date('Y-m-d');
+    //                     $stock->unite_price = 0.00;
+    //                     $stock->save();
+    //                 } else {
+    //                     $stock = new Stock();
+    //                     $stock->purchase_date = date('Y-m-d');
+    //                     $stock->product_id = $product['product_id'];
+    //                     $stock->quantity = ($product['quantity'] + $product['free_quantity']);
+    //                     $stock->unite_price = 0.00;
+    //                     $stock->save();
+    //                 }
+    //                 $realStock = RealStock::where('product_id', $product['product_id'])->first();
+    //                 $opening_stock = $realStock->quantity;
+    //                 $closing_stock;
+    //                 $supplierId = $request->supplier_id;
+    //                 $tod_date = Carbon::now()->format('Y-m-d');
+    //                 $unit_price = $product['unit_price'];
+    //                 $quantity = $product['quantity'] + $product['free_quantity'];
+    //                 $value = $quantity * $unit_price;
+    //                 $remarks = "Purchase " . ($purchase->id ?? '');
+    //                 if ($realStock) {
+    //                     $realStock->quantity = $realStock->quantity + ($product['quantity'] + $product['free_quantity']);
+    //                     $closing_stock = $realStock->quantity;
+    //                     $realStock->purchase_date = date('Y-m-d');
+    //                     if ($realStock->unite_price > 0 && $realStock->getRawOriginal('quantity') > 0) {
+    //                         $realStock->unite_price = (($realStock->unite_price + $product['unit_price']) / 2);
+    //                     } else {
+    //                         $realStock->unite_price = $product['unit_price'];
+    //                     }
+    //                     $realStock->save();
+    //                 } else {
+    //                     $realStock = new RealStock();
+    //                     $realStock->purchase_date = date('Y-m-d');
+    //                     $realStock->product_id = $product['product_id'];
+    //                     $realStock->quantity = $product['quantity'] + $product['free_quantity'];
+    //                     $closing_stock = $realStock->quantity;
+    //                     $realStock->unite_price = $product['unit_price'];
+    //                     $realStock->save();
+    //                 }
+    //                 // Check column names match database schema
+    //                 DB::table('product_ledger')->insert([
+    //                     'product_id' => $product['product_id'],
+    //                     'supplier_id' => $supplierId,
+    //                     'opening_stock' => $opening_stock,
+    //                     'closing_stock' => $closing_stock,
+    //                     'date' => $tod_date,
+    //                     'unit_price' => $unit_price,
+    //                     'quantity' => $quantity,
+    //                     'value' => $value,
+    //                     'remarks' => $remarks,
+    //                 ]);
+    //             }
+    //             if (sizeof($notFoundProducts) > 0) {
+    //                 $notification = new Notification;
+    //                 $notification->name = "Purchase Operation Failed";
+    //                 $notification->description = "Products not found " . implode(", ", $notFoundProducts);
+    //                 $notification->status = "Unread";
+    //                 $notification->user_id = auth()->id();
+    //                 $notification->save();
+    //             }
+    //         });
+    //     } catch (\Exception $e) {
+    //         DB::rollback();
+    //         return response(array(
+    //             'status' => 'error',
+    //             'message' => $e->getMessage()
+    //         ), Response::HTTP_OK);
+    //     }
+    //     return response(array(
+    //         'status' => 'success',
+    //         'message' => 'Purchase successfully Created'
+    //     ), Response::HTTP_OK);
+    // }
+
     public function store(Request $request)
     {
-        // return response(array(
-        //         'status' => 'error',
-        //         'message' => $request->products
-        //     ), Response::HTTP_OK);
-        
         ini_set('memory_limit', '512M');
         set_time_limit(300);
+
         if ($request->has('file') && $request->has('products')) {
-            return response(array(
+            return response([
                 'status' => 'error',
                 'message' => "Can't add both files and products"
-            ), Response::HTTP_OK);
+            ], Response::HTTP_OK);
         }
+
         $allProducts = [];
-        if ($request->hasFile('file')) 
-        {
-        
+
+        /*
+        |--------------------------------------------------------------------------
+        | CSV / JSON Processing
+        |--------------------------------------------------------------------------
+        */
+
+        if ($request->hasFile('file')) {
+
             $file = $request->file('file');
-        
+
             if (!$file->isValid()) {
                 throw new \Exception('Uploaded CSV file is not valid.');
             }
-            
+
             $path = $file->getRealPath();
-        
-            $rows = array_map(
-                'str_getcsv',
-                file($path)
-            );
-        
-            // Remove empty rows
+
+            $rows = array_map('str_getcsv', file($path));
+
             $rows = array_filter($rows, function ($row) {
                 return !empty(array_filter($row));
             });
-        
-            // First row = header
+
             $header = array_shift($rows);
-        
-            // Normalize header
+
             $header = array_map(function ($value) {
                 return strtolower(trim($value));
             }, $header);
-        
-            // Find column positions
+
             $productIdIndex = array_search('product_id', $header);
-            $tpIndex        = array_search('tp', $header);
-            $quantityIndex  = array_search('quantity', $header);
-        
-            // Validate required columns
+            $tpIndex = array_search('tp', $header);
+            $quantityIndex = array_search('quantity', $header);
+
             if (
                 $productIdIndex === false ||
                 $tpIndex === false ||
@@ -357,102 +621,91 @@ class PurchaseController extends Controller
                     'CSV must contain product_id, tp and quantity columns.'
                 );
             }
-        
-            /*
-            |--------------------------------------------------------------------------
-            | Convert CSV rows
-            |--------------------------------------------------------------------------
-            */
-        
+
             foreach ($rows as $row) {
-        
-                $productId = trim(
-                    $row[$productIdIndex] ?? ''
-                );
-        
-                $tp = (float) (
-                    $row[$tpIndex] ?? 0.00
-                );
-        
-                $quantity = (int) (
-                    $row[$quantityIndex] ?? 0
-                );
-        
-                // Skip empty product
-                // if ($productId === '') {
-                //     continue;
-                // }
+
+                $productId = trim($row[$productIdIndex] ?? '');
+                $tp = (float) ($row[$tpIndex] ?? 0.00);
+                $quantity = (int) ($row[$quantityIndex] ?? 0);
+
                 if ($productId === '' || $quantity <= 0) {
                     continue;
                 }
-        
+
+                $totalTp = $tp * $quantity;
+
                 $allProducts[] = [
-        
-                    // CSV data
-                    'product_id' => $productId,
-                    'tp'         => $tp,
-                    'quantity'   => $quantity,
-                    // Everything else = 0
+                    'product_id'    => $productId,
+                    'tp'            => $tp,
+                    'quantity'      => $quantity,
                     'free_quantity' => 0,
-                    'total_tp' => $tp * $quantity,
-                    'vat_per' => 0.00,
-                    'vat_amount' => 0.00,
-                    'rdisc_per' => 0.00,
-                    'rdisc_amount' => 0.00,
-                    'net_value' => $tp * $quantity,
-                    'sdisc_per' => 0.00,
-                    'sdisc_value' => 0.00,
+                    'total_tp'      => $totalTp,
+                    'vat_per'       => 0.00,
+                    'vat_amount'    => 0.00,
+                    'rdisc_per'     => 0.00,
+                    'rdisc_amount'  => 0.00,
+                    'net_value'     => $totalTp,
+                    'sdisc_per'     => 0.00,
+                    'sdisc_value'   => 0.00,
                     'mpodisc_value' => 0.00,
                     'tk_dis_amount' => 0.00,
-                    'final_value' => $tp * $quantity,
-                    'unit_price' => $tp,
+                    'final_value'   => $totalTp,
+                    'unit_price'    => $tp,
                 ];
             }
-            // dd($allProducts);
-        }
-        else{
+
+        } else {
+
             $allProducts = json_decode($request->products);
         }
-        
+
         try {
-            DB::transaction(function () use ($request,$allProducts) {
-                // $purchase = Purchase::create($request->all());
+
+            DB::transaction(function () use ($request, $allProducts) {
+
+                $products = collect($allProducts)->map(function ($product) {
+                    return (array) $product;
+                });
+
+                /*
+                |--------------------------------------------------------------------------
+                | 1. Purchase Header
+                |--------------------------------------------------------------------------
+                */
+
                 $purchase = new Purchase();
+
                 $purchase->dates = $request->dates;
                 $purchase->voucher_no = $request->voucher_no;
                 $purchase->reference = $request->reference;
                 $purchase->supplier_id = $request->supplier_id;
-                $purchase->receiver_id = (int)$request->receiver_id;
-                // $purchase->executive_id = (int)auth()->id();
-                $purchase->executive_id = (int)$request->executive_id;
-                // $purchase->quantity_total = $request->quantitytotal;
+
+                $purchase->receiver_id = (int) $request->receiver_id;
+                $purchase->executive_id = (int) $request->executive_id;
+
                 $purchase->free_quantity_total = $request->freeqtytotal ?? 0;
-                // $purchase->tp_total = $request->tptotal;
-                // $purchase->total_tp_total = $request->totaltptotal;
                 $purchase->vat_total = $request->vattotal ?? 0.00;
                 $purchase->rdisc_total = $request->rdisctotal ?? 0.00;
-                // $purchase->net_total = $request->nettotal ?? 0.00;
+
                 $purchase->sdisc_per = $request->sdisc ?? 0.00;
                 $purchase->mpodisc_per = $request->mpodisc ?? 0.00;
+
                 $purchase->sdisc_total = $request->sdisctotal ?? 0.00;
                 $purchase->mpodisc_total = $request->mpodisctotal ?? 0.00;
-                // $purchase->final_val_total = $request->finalvaltotal;
-                // $purchase->paid = $request->finalvaltotal;
-                
+
                 if ($request->hasFile('file')) {
-                    $purchase->quantity_total = collect($allProducts)
-                        ->sum('quantity');
-                    $purchase->paid = collect($allProducts)
-                        ->sum('total_tp');
-                $purchase->total_tp_total = collect($allProducts)
-                        ->sum('total_tp');
-                $purchase->final_val_total = collect($allProducts)
-                        ->sum('total_tp');
-                $purchase->tp_total = collect($allProducts)
-                        ->sum('tp');
-                $purchase->net_total = collect($allProducts)
-                        ->sum('total_tp');
+
+                    $totalTp = $products->sum('total_tp');
+
+                    $purchase->quantity_total = $products->sum('quantity');
+                    $purchase->paid = $totalTp;
+                    $purchase->total_tp_total = $totalTp;
+                    $purchase->final_val_total = $totalTp;
+                    $purchase->tp_total = $products->sum('tp');
+                    $purchase->net_total = $totalTp;
+
                 } else {
+
                     $purchase->paid = $request->finalvaltotal;
                     $purchase->total_tp_total = $request->totaltptotal;
                     $purchase->final_val_total = $request->finalvaltotal;
@@ -460,110 +713,359 @@ class PurchaseController extends Controller
                     $purchase->tp_total = $request->tptotal;
                     $purchase->net_total = $request->nettotal;
                 }
+
                 $purchase->save();
-                
+
+                /*
+                |--------------------------------------------------------------------------
+                | 2. Bulk Fetch Products & Stocks
+                |--------------------------------------------------------------------------
+                */
+
+                $productIds = $products
+                    ->pluck('product_id')
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                $existingProducts = Product::whereKey($productIds)
+                    ->get()
+                    ->keyBy(function ($product) {
+                        return $product->getKey();
+                    });
+
+                $stocks = Stock::whereIn('product_id', $productIds)
+                    ->get()
+                    ->groupBy('product_id')
+                    ->map(function ($rows) {
+                        return $rows->first();
+                    });
+
+                $realStocks = RealStock::whereIn('product_id', $productIds)
+                    ->get()
+                    ->groupBy('product_id')
+                    ->map(function ($rows) {
+                        return $rows->first();
+                    });
+
+                /*
+                |--------------------------------------------------------------------------
+                | 3. Bulk Data Arrays
+                |--------------------------------------------------------------------------
+                */
+
+                $purchaseProductRows = [];
+                $stockRows = [];
+                $realStockRows = [];
+                $ledgerRows = [];
+
                 $notFoundProducts = [];
-                foreach ($allProducts as $product) {
-                        $product = (array) $product;
-                    if (is_null(Product::find($product['product_id']))) {
-                        array_push($notFoundProducts, $product['product_id']);
+
+                $now = now();
+                $purchaseProductModel = new PurchaseProduct();
+
+                /*
+                |--------------------------------------------------------------------------
+                | 4. Process Products
+                |--------------------------------------------------------------------------
+                */
+
+                foreach ($products as $product) {
+
+                    $productId = $product['product_id'];
+
+                    if (!$existingProducts->has($productId)) {
+
+                        $notFoundProducts[] = $productId;
+
                         continue;
-                    };
-                    $purchaseProduct = new PurchaseProduct();
-                    $purchaseProduct->purchase_id = $purchase->id;
-                    $purchaseProduct->product_id = $product['product_id'];
-                    $purchaseProduct->quantity = $product['quantity'];
-                    $purchaseProduct->free_quantity = $product['free_quantity'];
-                    $purchaseProduct->tp = $product['tp'];
-                    $purchaseProduct->total_tp = $product['total_tp'];
-                    $purchaseProduct->total_quantity = $purchaseProduct->quantity + $purchaseProduct->free_quantity;
-                    $purchaseProduct->vat_per = $product['vat_per'];
-                    $purchaseProduct->vat_amount = $product['vat_amount'];
-                    $purchaseProduct->rdisc_per = $product['rdisc_per'];
-                    $purchaseProduct->rdisc_amount = $product['rdisc_amount'];
-                    $purchaseProduct->net_value = $product['net_value'];
-                    $purchaseProduct->sdisc_per = $product['sdisc_per'];
-                    $purchaseProduct->sdisc_amount = $product['sdisc_value'];
-                    $purchaseProduct->mpodisc_amount = $product['mpodisc_value'];
-                    $purchaseProduct->tk_dis_amount = $product['tk_dis_amount'];
-                    $purchaseProduct->final_amount = $product['final_value'];
-                    $purchaseProduct->purchase_price = $product['unit_price'];
-                    $purchaseProduct->save();
-                    $stock = Stock::where('product_id', $product['product_id'])->first();
-                    if ($stock) {
-                        $stock->quantity = $stock->quantity + ($product['quantity'] + $product['free_quantity']);
-                        $stock->purchase_date = date('Y-m-d');
-                        $stock->unite_price = 0.00;
-                        $stock->save();
-                    } else {
-                        $stock = new Stock();
-                        $stock->purchase_date = date('Y-m-d');
-                        $stock->product_id = $product['product_id'];
-                        $stock->quantity = ($product['quantity'] + $product['free_quantity']);
-                        $stock->unite_price = 0.00;
-                        $stock->save();
                     }
-                    $realStock = RealStock::where('product_id', $product['product_id'])->first();
-                    $opening_stock = $realStock->quantity;
-                    $closing_stock;
+
+                    $quantity = $product['quantity']
+                        + $product['free_quantity'];
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Purchase Product Bulk Insert Data
+                    |--------------------------------------------------------------------------
+                    */
+
+                    $purchaseProductRow = [
+
+                        'purchase_id'    => $purchase->id,
+                        'product_id'     => $productId,
+                        'quantity'       => $product['quantity'],
+                        'free_quantity'  => $product['free_quantity'],
+                        'tp'             => $product['tp'],
+                        'total_tp'       => $product['total_tp'],
+                        'total_quantity' => $quantity,
+
+                        'vat_per'        => $product['vat_per'],
+                        'vat_amount'     => $product['vat_amount'],
+
+                        'rdisc_per'      => $product['rdisc_per'],
+                        'rdisc_amount'   => $product['rdisc_amount'],
+
+                        'net_value'      => $product['net_value'],
+
+                        'sdisc_per'      => $product['sdisc_per'],
+                        'sdisc_amount'   => $product['sdisc_value'],
+
+                        'mpodisc_amount' => $product['mpodisc_value'],
+                        'tk_dis_amount'  => $product['tk_dis_amount'],
+
+                        'final_amount'   => $product['final_value'],
+                        'purchase_price' => $product['unit_price'],
+                    ];
+
+                    // Preserve standard model timestamp columns
+                    if ($purchaseProductModel->usesTimestamps()) {
+
+                        if ($purchaseProductModel->getCreatedAtColumn()) {
+                            $purchaseProductRow[
+                                $purchaseProductModel->getCreatedAtColumn()
+                            ] = $now;
+                        }
+
+                        if ($purchaseProductModel->getUpdatedAtColumn()) {
+                            $purchaseProductRow[
+                                $purchaseProductModel->getUpdatedAtColumn()
+                            ] = $now;
+                        }
+                    }
+
+                    $purchaseProductRows[] = $purchaseProductRow;
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Stock Calculation
+                    |--------------------------------------------------------------------------
+                    */
+
+                    $stock = $stocks->get($productId);
+
+                    if (!$stock) {
+
+                        $stock = new Stock();
+
+                        $stock->product_id = $productId;
+                        $stock->quantity = 0;
+
+                        // Same product repeated হলে একই stock ব্যবহার হবে
+                        $stocks->put($productId, $stock);
+                    }
+
+                    $stock->quantity = $stock->quantity + $quantity;
+                    $stock->purchase_date = date('Y-m-d');
+                    $stock->unite_price = 0.00;
+
+                    // Final stock data for bulk upsert
+                    $stockRows[$productId] = [
+
+                        'id'            => $stock->getKey(),
+                        'product_id'    => $productId,
+                        'quantity'      => $stock->quantity,
+                        'purchase_date' => $stock->purchase_date,
+                        'unite_price'   => $stock->unite_price,
+
+                    ];
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | RealStock Calculation
+                    |--------------------------------------------------------------------------
+                    */
+
+                    $realStock = $realStocks->get($productId);
+
+                    $opening_stock = $realStock->quantity ?? 0;
+
+                    $unit_price = $product['unit_price'];
+
+                    if ($realStock) {
+
+                        $realStock->quantity =
+                            $realStock->quantity + $quantity;
+
+                        // Original price averaging logic
+                        if (
+                            $realStock->unite_price > 0 &&
+                            $realStock->getRawOriginal('quantity') > 0
+                        ) {
+                            $realStock->unite_price = (
+                                $realStock->unite_price + $unit_price
+                            ) / 2;
+                            $realStock->real_value = (($realStock->getRawOriginal('quantity') * $realStock->getRawOriginal('unite_price'))
+                                                        + ($quantity * $unit_price))/($realStock->getRawOriginal('quantity') + $quantity);
+                            $realStock->prev_unit_price = $realStock->getRawOriginal('unite_price');
+
+                        } else {
+                            $realStock->unite_price = $unit_price;
+                            $realStock->real_value = $unit_price;
+                            $realStock->prev_unit_price = $realStock->getRawOriginal('unite_price');
+
+                        }
+
+                    } else {
+
+                        $realStock = new RealStock();
+
+                        $realStock->product_id = $productId;
+                        $realStock->quantity = $quantity;
+                        $realStock->unite_price = $unit_price;
+                        $realStock->real_value = $unit_price;
+                        $realStock->prev_unit_price = $realStock->getRawOriginal('unite_price');
+                        $realStocks->put($productId, $realStock);
+                    }
+
+                    $realStock->purchase_date = date('Y-m-d');
+
+                    $closing_stock = $realStock->quantity;
+
+                    // Final RealStock data for bulk upsert
+                    $realStockRows[$productId] = [
+
+                        'id'            => $realStock->getKey(),
+                        'product_id'    => $productId,
+                        'quantity'      => $realStock->quantity,
+                        'purchase_date' => $realStock->purchase_date,
+                        'unite_price'   => $realStock->unite_price,
+                        'real_value'    => $realStock->real_value,
+                        'prev_unit_price' => $realStock->prev_unit_price,
+                    ];
+
+                    // Repeated product-এর পরবর্তী calculation-এর জন্য
+                    $realStock->syncOriginal();
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Product Ledger Bulk Insert Data
+                    |--------------------------------------------------------------------------
+                    */
+
                     $supplierId = $request->supplier_id;
                     $tod_date = Carbon::now()->format('Y-m-d');
-                    $unit_price = $product['unit_price'];
-                    $quantity = $product['quantity'] + $product['free_quantity'];
+
                     $value = $quantity * $unit_price;
-                    $remarks = "Purchase " . ($purchase->id ?? '');
-                    if ($realStock) {
-                        $realStock->quantity = $realStock->quantity + ($product['quantity'] + $product['free_quantity']);
-                        $closing_stock = $realStock->quantity;
-                        $realStock->purchase_date = date('Y-m-d');
-                        if ($realStock->unite_price > 0 && $realStock->getRawOriginal('quantity') > 0) {
-                            $realStock->unite_price = (($realStock->unite_price + $product['unit_price']) / 2);
-                        } else {
-                            $realStock->unite_price = $product['unit_price'];
-                        }
-                        $realStock->save();
-                    } else {
-                        $realStock = new RealStock();
-                        $realStock->purchase_date = date('Y-m-d');
-                        $realStock->product_id = $product['product_id'];
-                        $realStock->quantity = $product['quantity'] + $product['free_quantity'];
-                        $closing_stock = $realStock->quantity;
-                        $realStock->unite_price = $product['unit_price'];
-                        $realStock->save();
-                    }
-                    // Check column names match database schema
-                    DB::table('product_ledger')->insert([
-                        'product_id' => $product['product_id'],
-                        'supplier_id' => $supplierId,
+                    $remarks = "Purchase " . $purchase->id;
+
+                    $ledgerRows[] = [
+
+                        'product_id'    => $productId,
+                        'supplier_id'   => $supplierId,
+
                         'opening_stock' => $opening_stock,
                         'closing_stock' => $closing_stock,
-                        'date' => $tod_date,
-                        'unit_price' => $unit_price,
-                        'quantity' => $quantity,
-                        'value' => $value,
-                        'remarks' => $remarks,
-                    ]);
+
+                        'date'          => $tod_date,
+                        'unit_price'    => $unit_price,
+                        'quantity'      => $quantity,
+                        'value'         => $value,
+                        'remarks'       => $remarks,
+
+                    ];
                 }
-                if (sizeof($notFoundProducts) > 0) {
-                    $notification = new Notification;
+
+                /*
+                |--------------------------------------------------------------------------
+                | 5. Purchase Products - Bulk Insert
+                |--------------------------------------------------------------------------
+                */
+
+                if (!empty($purchaseProductRows)) {
+
+                    PurchaseProduct::insert($purchaseProductRows);
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | 6. Stock - Bulk Upsert
+                |--------------------------------------------------------------------------
+                */
+
+                if (!empty($stockRows)) {
+
+                    Stock::upsert(
+                        array_values($stockRows),
+
+                        ['id'],
+
+                        [
+                            'quantity',
+                            'purchase_date',
+                            'unite_price',
+                        ]
+                    );
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | 7. RealStock - Bulk Upsert
+                |--------------------------------------------------------------------------
+                */
+
+                if (!empty($realStockRows)) {
+
+                    RealStock::upsert(
+                        array_values($realStockRows),
+
+                        ['id'],
+
+                        [
+                            'quantity',
+                            'purchase_date',
+                            'unite_price',
+                        ]
+                    );
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | 8. Product Ledger - Bulk Insert
+                |--------------------------------------------------------------------------
+                */
+
+                if (!empty($ledgerRows)) {
+
+                    DB::table('product_ledger')->insert($ledgerRows);
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | 9. Missing Product Notification
+                |--------------------------------------------------------------------------
+                */
+
+                if (count($notFoundProducts) > 0) {
+
+                    $notification = new Notification();
+
                     $notification->name = "Purchase Operation Failed";
-                    $notification->description = "Products not found " . implode(", ", $notFoundProducts);
+
+                    $notification->description =
+                        "Products not found " .
+                        implode(", ", $notFoundProducts);
+
                     $notification->status = "Unread";
                     $notification->user_id = auth()->id();
+
                     $notification->save();
                 }
+
             });
+
         } catch (\Exception $e) {
-            DB::rollback();
-            return response(array(
+
+            return response([
                 'status' => 'error',
                 'message' => $e->getMessage()
-            ), Response::HTTP_OK);
+            ], Response::HTTP_OK);
         }
-        return response(array(
+
+        return response([
             'status' => 'success',
             'message' => 'Purchase successfully Created'
-        ), Response::HTTP_OK);
+        ], Response::HTTP_OK);
     }
 
 
@@ -919,7 +1421,7 @@ class PurchaseController extends Controller
             foreach ($request->products as $prodData) {
                 $productId = $prodData['product_id'];
                 $totalQty = $prodData['total_quantity'];
-                $pp = $prodData['purchase_price'];
+                $pp = $prodData['purchase_price']; 
     
                 // Add to stock
                 DB::table('stock')->where('product_id', $productId)
@@ -928,14 +1430,20 @@ class PurchaseController extends Controller
                 // Update real_stock
                 $realStock = DB::table('real_stocks')->where('product_id', $productId)->first();
                 if ($realStock) {
+                    $pp = ($pp + $realStock->prev_unit_price) / 2;
                     $newQty = $realStock->quantity + $totalQty;
+                    $realValue = (($realStock->quantity * $realStock->real_value) + ($totalQty * $pp)) / ($realStock->quantity + $totalQty);
                     DB::table('real_stocks')->where('product_id', $productId)
                         ->update(['quantity' => $newQty, 'unite_price' => $pp]);
+                    DB::table('real_stocks')->where('product_id', $productId)
+                        ->update(['real_value' => $realValue]);
                 } else {
                     DB::table('real_stocks')->insert([
                         'product_id' => $productId,
                         'quantity' => $totalQty,
-                        'unite_price' => $pp
+                        'unite_price' => $pp,
+                        'real_value' => $pp,
+                        'prev_unit_price' => $pp
                     ]);
                 }
     

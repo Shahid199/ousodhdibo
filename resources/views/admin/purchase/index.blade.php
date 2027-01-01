@@ -9,7 +9,7 @@
             position: -webkit-sticky; /* Safari */
             position: sticky;
             top: 5px; /* Distance from the top of the viewport when it becomes sticky */
-            z-index: 100; /* Ensure it stays on top of other content 
+            z-index: 100; /* Ensure it stays on top of other content */
         }
     </style>
 @endsection
