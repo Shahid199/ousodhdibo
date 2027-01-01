@@ -994,6 +994,8 @@ class PurchaseController extends Controller
                             'quantity',
                             'purchase_date',
                             'unite_price',
+                            'real_value',
+                            'prev_unit_price',
                         ]
                     );
                 }
