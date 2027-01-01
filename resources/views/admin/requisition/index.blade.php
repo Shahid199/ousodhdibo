@@ -1,5 +1,26 @@
 @extends('layouts.admin')
 @section('content')
+{{-- Visual styles for this table. The legacy theme skips these rules. --}}
+@if (config('visual.theme', 'brand') === 'brand')
+<style>
+    .brand-ui table[data-ui-grid="requisition-index"] thead th {
+        background-color: #1a526c !important;
+        border-bottom: 3px solid #42a36a !important;
+        color: #fff;
+        padding: 10px 12px;
+    }
+    .brand-ui table[data-ui-grid="requisition-index"] tbody tr:nth-child(even) {
+        background-color: #fff;
+    }
+    .brand-ui table[data-ui-grid="requisition-index"] tbody tr:nth-child(odd) {
+        background-color: #f0f7fa;
+    }
+    .brand-ui table[data-ui-grid="requisition-index"] tbody tr:hover {
+        background-color: #e0f2e6;
+    }
+</style>
+@endif
+
     <style>
         tbody {
             word-break: break-all;
@@ -29,7 +50,7 @@
         </div>
 
         <div class="card-body">
-            <table class=" table table-bordered table-striped table-hover ajaxTable datatable datatable-Requisition"></table>
+            <table class=" table table-bordered table-striped table-hover ajaxTable datatable datatable-Requisition" data-ui-grid="requisition-index"></table>
         </div>
     </div>
 @endsection

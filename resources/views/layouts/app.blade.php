@@ -14,9 +14,12 @@
     <link href="https://cdn.jsdelivr.net/npm/icheck-bootstrap@3.0.1/icheck-bootstrap.min.css" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700" rel="stylesheet" />
     @yield('styles')
+    @if (config('visual.theme', 'brand') === 'brand')
+        <link href="{{ asset('css/brand-ui.css') }}?v={{ filemtime(public_path('css/brand-ui.css')) }}" rel="stylesheet" />
+    @endif
 </head>
 
-<body class="header-fixed sidebar-fixed aside-menu-fixed aside-menu-hidden login-page">
+<body class="header-fixed sidebar-fixed aside-menu-fixed aside-menu-hidden login-page {{ config('visual.theme', 'brand') === 'brand' ? 'brand-ui' : '' }}">
     @yield('content')
     @yield('scripts')
 </body>

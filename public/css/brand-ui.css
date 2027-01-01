@@ -1,0 +1,199 @@
+/* Oushodh Dibo: blue and leaf green interface. Screen styles only. */
+@media screen {
+    .brand-ui {
+        --ink: #102c50;
+        --navy: #103665;
+        --blue: #0865bb;
+        --blue-deep: #07529a;
+        --leaf: #258445;
+        --leaf-dark: #196637;
+        --canvas: #f1f6fa;
+        --line: #d5e3ed;
+        --muted: #51677d;
+        --surface: #fff;
+        color: var(--ink);
+        background: var(--canvas);
+    }
+
+    .brand-ui .content-page,
+    .brand-ui .content {
+        background: var(--canvas);
+    }
+    .brand-ui .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: 0 5px 18px rgba(20, 64, 104, .07);
+    }
+    .brand-ui .card-header {
+        background: linear-gradient(110deg, #f0f8ff, #fff 72%, #f0faef);
+        border-bottom: 1px solid var(--line);
+        border-radius: 18px 18px 0 0;
+        padding: 1rem 1.25rem;
+    }
+    .brand-ui .card-header h4,
+    .brand-ui .card-header .card-title {
+        color: var(--navy);
+        font-weight: 700;
+        letter-spacing: -.025em;
+    }
+    .brand-ui .card-body { padding: 1.25rem; }
+    .brand-ui .modal-content {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: 0 16px 45px rgba(16, 54, 101, .2);
+    }
+    .brand-ui .modal-header {
+        background: #edf6fc;
+        border-bottom: 1px solid var(--line);
+        border-radius: 18px 18px 0 0;
+        color: var(--navy);
+    }
+
+    .brand-ui .btn {
+        border-radius: 10px;
+        font-weight: 600;
+        border-width: 1px;
+        transition: background-color .15s, box-shadow .15s;
+    }
+    .brand-ui .btn-primary,
+    .brand-ui .dt-buttons .btn {
+        color: #fff;
+        background: var(--blue);
+        border-color: var(--blue);
+    }
+    .brand-ui .btn-primary:hover,
+    .brand-ui .dt-buttons .btn:hover {
+        background: var(--blue-deep);
+        border-color: var(--blue-deep);
+    }
+    .brand-ui .btn-success {
+        background: var(--leaf);
+        border-color: var(--leaf);
+        color: #fff;
+    }
+    .brand-ui .btn-success:hover {
+        background: var(--leaf-dark);
+        border-color: var(--leaf-dark);
+    }
+    .brand-ui .btn-outline-primary {
+        color: var(--blue);
+        border-color: #8dbce3;
+    }
+    .brand-ui .btn-outline-primary:hover {
+        background: var(--blue);
+        color: #fff;
+    }
+    .brand-ui .btn-sm { border-radius: 8px; }
+    .brand-ui .form-control,
+    .brand-ui .custom-select,
+    .brand-ui .dataTables_filter input,
+    .brand-ui .dataTables_length select,
+    .brand-ui .select2-container--default .select2-selection--single,
+    .brand-ui .select2-container--default .select2-selection--multiple {
+        background-color: #fff;
+        color: var(--ink);
+        border: 1px solid #bdcfdf;
+        border-radius: 10px;
+    }
+    .brand-ui .form-control:focus,
+    .brand-ui .custom-select:focus,
+    .brand-ui .dataTables_filter input:focus,
+    .brand-ui .btn:focus-visible,
+    .brand-ui .select2-container--focus .select2-selection--multiple,
+    .brand-ui .select2-container--open .select2-selection--single {
+        border-color: #1682d2;
+        box-shadow: 0 0 0 3px rgba(22, 130, 210, .19);
+        outline: none;
+    }
+    .brand-ui .form-control::placeholder,
+    .brand-ui .dataTables_filter input::placeholder { color: #61768a; }
+    .brand-ui .input-group-text {
+        background: #eaf4fb;
+        color: var(--navy);
+        border-color: #bdcfdf;
+        border-radius: 10px;
+    }
+
+    /* DataTables and plain tables share the same readable grid. */
+    .brand-ui .table {
+        color: var(--ink);
+        border-color: var(--line);
+    }
+    .brand-ui .table thead th,
+    .brand-ui table.dataTable thead th,
+    .brand-ui .table-head,
+    .brand-ui .table-sticky th {
+        background: #174779 !important;
+        color: #fff;
+        border-color: #35618c;
+        font-weight: 600;
+        vertical-align: middle;
+    }
+    .brand-ui .table thead th:first-child { border-top-left-radius: 8px; }
+    .brand-ui .table thead th:last-child { border-top-right-radius: 8px; }
+    .brand-ui .table tbody td,
+    .brand-ui .table tbody th {
+        border-color: var(--line);
+        vertical-align: middle;
+    }
+    .brand-ui .table-striped tbody tr:nth-of-type(odd) {
+        background-color: #f0f7fc;
+    }
+    .brand-ui .table-hover tbody tr:hover {
+        background-color: #e2f3ee;
+        color: var(--ink);
+    }
+    .brand-ui .table thead .form-control,
+    .brand-ui .table thead .select2-selection--single,
+    .brand-ui .table thead .select2-selection--multiple {
+        color: var(--ink);
+        border-radius: 7px;
+        border-color: #a7c8e2;
+        min-width: 0;
+    }
+    .brand-ui .dataTables_filter,
+    .brand-ui .dataTables_length,
+    .brand-ui .dataTables_info { color: var(--muted); }
+    .brand-ui .page-item .page-link {
+        color: var(--blue-deep);
+        border-color: var(--line);
+        border-radius: 8px;
+        margin: 0 2px;
+    }
+    .brand-ui .page-item.active .page-link {
+        background: var(--blue-deep);
+        border-color: var(--blue-deep);
+        color: #fff;
+    }
+    .brand-ui .dropdown-menu {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(16, 54, 101, .14);
+    }
+    .brand-ui .dropdown-item:hover { background: #eaf4fb; }
+    .brand-ui .auth-wrapper { padding: 20px; }
+    .brand-ui .auth-card {
+        max-width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 24px;
+    }
+    .brand-ui .auth-left {
+        background: linear-gradient(145deg, #0865bb, #103665 70%, #196637);
+    }
+    .brand-ui .btn-login {
+        background: var(--blue-deep);
+        border-radius: 10px;
+        color: #fff;
+    }
+    .brand-ui .btn-login:hover { background: var(--leaf-dark); }
+    @media (max-width: 640px) {
+        .brand-ui .auth-card { flex-direction: column; }
+        .brand-ui .auth-left,
+        .brand-ui .auth-right { width: 100%; padding: 24px; }
+        .brand-ui .card-body { padding: .85rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .brand-ui .btn { transition: none; }
+    }
+}

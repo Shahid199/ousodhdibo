@@ -3,6 +3,27 @@
     <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
 @endsection
 @section('content')
+{{-- Visual styles for this table. The legacy theme skips these rules. --}}
+@if (config('visual.theme', 'brand') === 'brand')
+<style>
+    .brand-ui table[data-ui-grid="short-invoice-index"] thead th {
+        background-color: #24537a !important;
+        border-bottom: 3px solid #66a841 !important;
+        color: #fff;
+        padding: 10px 12px;
+    }
+    .brand-ui table[data-ui-grid="short-invoice-index"] tbody tr:nth-child(even) {
+        background-color: #fff;
+    }
+    .brand-ui table[data-ui-grid="short-invoice-index"] tbody tr:nth-child(odd) {
+        background-color: #f0f7fa;
+    }
+    .brand-ui table[data-ui-grid="short-invoice-index"] tbody tr:hover {
+        background-color: #e0f2e6;
+    }
+</style>
+@endif
+
 <div style="margin-bottom: 10px;" class="row">
         <div class="col-lg-12">
             <a class="btn btn-success" href="{{ route('admin.short_invoice.create') }}">
@@ -12,7 +33,7 @@
 </div>
 <div class="card">
     <div class="card-body">
-        <table class=" table table-bordered table-striped table-hover ajaxTable datatable datatable-Purchase-return">
+        <table class=" table table-bordered table-striped table-hover ajaxTable datatable datatable-Purchase-return" data-ui-grid="short-invoice-index">
             <thead>
                 <tr>
                     <th>Short ID</th>

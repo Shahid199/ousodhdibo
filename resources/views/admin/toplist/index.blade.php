@@ -9,6 +9,27 @@
     </style>
 @endsection
 @section('content')
+{{-- Visual styles for this table. The legacy theme skips these rules. --}}
+@if (config('visual.theme', 'brand') === 'brand')
+<style>
+    .brand-ui table[data-ui-grid="toplist-index"] thead th {
+        background-color: #174779 !important;
+        border-bottom: 3px solid #48a742 !important;
+        color: #fff;
+        padding: 10px 12px;
+    }
+    .brand-ui table[data-ui-grid="toplist-index"] tbody tr:nth-child(even) {
+        background-color: #fff;
+    }
+    .brand-ui table[data-ui-grid="toplist-index"] tbody tr:nth-child(odd) {
+        background-color: #f0f7fa;
+    }
+    .brand-ui table[data-ui-grid="toplist-index"] tbody tr:hover {
+        background-color: #e0f2e6;
+    }
+</style>
+@endif
+
     <div class="card">
         <div class="card-header">
 
@@ -29,7 +50,7 @@
             </div>
         </div>
         <div class="card-body">
-            <table class=" table table-bordered table-striped ajaxTable datatable datatable-TopList">
+            <table class=" table table-bordered table-striped ajaxTable datatable datatable-TopList" data-ui-grid="toplist-index">
                 <thead>
                     <tr>
                         <th></th>

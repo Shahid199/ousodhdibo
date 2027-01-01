@@ -407,9 +407,12 @@
 }
     </style>
 
+    @if (config('visual.theme', 'brand') === 'brand')
+        <link href="{{ asset('css/brand-ui.css') }}?v={{ filemtime(public_path('css/brand-ui.css')) }}" rel="stylesheet" />
+    @endif
 </head>
 
-<body class="enlarged menuitem-active" data-topbar-color="dark" data-sidebar-size="default" class="enlarged"
+<body class="enlarged menuitem-active {{ config('visual.theme', 'brand') === 'brand' ? 'brand-ui' : '' }}" data-topbar-color="dark" data-sidebar-size="default"
     data-keep-enlarged="true">
 
     <!-- Begin page -->

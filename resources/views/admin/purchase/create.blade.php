@@ -50,6 +50,25 @@ input:checked + .slider:before {
 
 
 
+        .productTable th,
+        .productTable td {
+            text-align: center;
+            vertical-align: middle;
+        }
+        .productTable .purchase-toggle-cell {
+            white-space: nowrap;
+        }
+        .productTable .purchase-toggle-cell .form-control {
+            display: inline-block;
+            width: 80px;
+            text-align: center;
+            vertical-align: middle;
+        }
+        .productTable .purchase-toggle-cell .switch {
+            margin: 0 0 0 8px;
+            vertical-align: middle;
+        }
+
         /* Firefox */
         input[type=number] {
             -moz-appearance: textfield;
@@ -280,6 +299,7 @@ input:checked + .slider:before {
                             </div>
                         </div>
                         <div class="col-12">
+                            <div class="table-responsive">
                             <table class="table productTable table-blue">
                                 <thead>
                                     <tr>
@@ -340,6 +360,7 @@ input:checked + .slider:before {
                                     </tr>
                                 </tfoot>
                             </table>
+                            </div>
                         </div>
                     </div>
 
@@ -356,6 +377,7 @@ input:checked + .slider:before {
 
 
 @section('scripts')
+    @include('admin.purchase.partials.product_picker_display')
     <script src="{{ asset('/js/app.js') }}"></script>
     <script type="text/javascript" src="{{ asset('/assets/js/jquery.blockUI.js') }}"></script>
     <script>
@@ -364,6 +386,9 @@ input:checked + .slider:before {
             $("#product_id").select2({
                 placeholder: "Select a Product",
                 allowClear: true,
+                templateSelection: function (data) {
+                    return data.id ? purchaseProductName(data) : data.text;
+                },
                 escapeMarkup: function(markup) {
                     return markup;
                 },
@@ -375,13 +400,12 @@ input:checked + .slider:before {
                 
                     let color = (data.unit_price >= data.sale_price) ? 'black' : 'inherit';
                 
-                    return $(
-                        '<div style="width:100%; padding:6px 8px; background:' + 
-                            (data.unit_price >= data.sale_price ? 'red' : 'transparent') + 
-                            '; color:' + color + ';">' +
-                            data.text +
-                        '</div>'
-                    );
+                    return purchaseProductLabel(data).css({
+                        width: '100%',
+                        padding: '6px 8px',
+                        background: data.unit_price >= data.sale_price ? 'red' : 'transparent',
+                        color: color
+                    });
                 },
                 ajax: {
                     url: "{{ url('ajax/products') }}",
@@ -405,20 +429,20 @@ input:checked + .slider:before {
                     "<tr>" +
                     '<td>' + (len + 1) + '</td>' +
                     '<td><input type="hidden" class="product_id form-control" value="' + e.params.data
-                    .id + '">' + e.params.data.text + '<br>' + e.params.data.id + '</td>' +
+                    .id + '">' + purchaseProductLabel(e.params.data).prop('outerHTML') + '</td>' +
                     // '<td class="mrp">' + e.params.data.unit_type + '</td>' 
                     '<td><input type="number" min="0" step="0.01" class="tp form-control" style="width:80px;" value="0.00"></td>' +
                     '<td><input type="number" pattern="[0-9]" class="quantity form-control" style="width:80px;" value="0"></td>' +
                     '<td><input type="number" pattern="[0-9]" class="free-quantity form-control" style="width:80px;" value="0"></td>' +
-                    // '<td style="display:flex; align-items:center; gap:8px;"><input type="number" step="0.01" class="vatPer form-control" id="vatPer" style="width:80px;" value="17.40" readonly><label class="switch mb-0"><input type="checkbox" class="vatToggle" id="vatToogle" unchecked><span class="slider round"></span></label></td>'+
-                    '<td style="display:flex; align-items:center; gap:8px;"><input type="number" step="0.01" class="vatPer form-control" style="width:80px;" value="' + ($('#toggleVatof').is(':checked') ? '17.40' : '0.00') + '" readonly><label class="switch mb-0"><input type="checkbox" class="vatToggle"><span class="slider round"></span></label></td>'+
+                    // '<td class="purchase-toggle-cell"><input type="number" step="0.01" class="vatPer form-control" id="vatPer" style="width:80px;" value="17.40" readonly><label class="switch mb-0"><input type="checkbox" class="vatToggle" id="vatToogle" unchecked><span class="slider round"></span></label></td>'+
+                    '<td class="purchase-toggle-cell"><input type="number" step="0.01" class="vatPer form-control" style="width:80px;" value="' + ($('#toggleVatof').is(':checked') ? '17.40' : '0.00') + '" readonly><label class="switch mb-0"><input type="checkbox" class="vatToggle"><span class="slider round"></span></label></td>'+
                     '<td class="total_tp">0.00</td>' +
                     '<td class="vat">0.00</td>' +
                     // '<td class="rdiscpercent">'+ rdiscPer.toFixed(2) +'</td>' +
-                    '<td style="display:flex; align-items:center; gap:8px;"><input type="number" step="0.01" class="rdiscPer form-control" style="width:80px;" value="'+rdiscPer+'" readonly><label class="switch mb-0"><input type="checkbox" class="rdiscToggle" unchecked><span class="slider round"></span></label></td>'+
+                    '<td class="purchase-toggle-cell"><input type="number" step="0.01" class="rdiscPer form-control" style="width:80px;" value="'+rdiscPer+'" readonly><label class="switch mb-0"><input type="checkbox" class="rdiscToggle" unchecked><span class="slider round"></span></label></td>'+
                     '<td class="rdiscamount">0.00</td>' +
                     '<td class="net-value">0.00</td>' +
-                    '<td style="display:flex; align-items:center; gap:8px;"><input type="number" step="0.01" class="sdiscPer form-control" style="width:80px;" value="'+sdiscPer+'" readonly><label class="switch mb-0"><input type="checkbox" class="sdiscToggle" unchecked><span class="slider round"></span></label></td>'+
+                    '<td class="purchase-toggle-cell"><input type="number" step="0.01" class="sdiscPer form-control" style="width:80px;" value="'+sdiscPer+'" readonly><label class="switch mb-0"><input type="checkbox" class="sdiscToggle" unchecked><span class="slider round"></span></label></td>'+
                     '<td class="sdiscval">0.00</td>' +
                     '<td class="mpodiscval">0.00</td>' +
                     '<td><input type="number" step="0.01" min="0" class="tkDis form-control" style="width:80px;" value="0.00"></td>' +

@@ -1,5 +1,26 @@
 @extends('layouts.admin')
 @section('content')
+{{-- Visual styles for this table. The legacy theme skips these rules. --}}
+@if (config('visual.theme', 'brand') === 'brand')
+<style>
+    .brand-ui table[data-ui-grid="stock-real-stock"] thead th {
+        background-color: #145b60 !important;
+        border-bottom: 3px solid #48a742 !important;
+        color: #fff;
+        padding: 10px 12px;
+    }
+    .brand-ui table[data-ui-grid="stock-real-stock"] tbody tr:nth-child(even) {
+        background-color: #fff;
+    }
+    .brand-ui table[data-ui-grid="stock-real-stock"] tbody tr:nth-child(odd) {
+        background-color: #f0f7fa;
+    }
+    .brand-ui table[data-ui-grid="stock-real-stock"] tbody tr:hover {
+        background-color: #e0f2e6;
+    }
+</style>
+@endif
+
     <style>
         .select2-container--default .select2-selection--multiple .select2-selection__choice {
             background-color: #27759c !important;
@@ -36,7 +57,7 @@
         </div>
 
         <div class="card-body">
-            <table class=" table table-bordered table-striped table-hover ajaxTable datatable datatable-real-stock">
+            <table class=" table table-bordered table-striped table-hover ajaxTable datatable datatable-real-stock" data-ui-grid="stock-real-stock">
                 <thead>
                     <tr>
                         <th>Product ID</th>

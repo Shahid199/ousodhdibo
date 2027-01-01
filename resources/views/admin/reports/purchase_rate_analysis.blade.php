@@ -84,6 +84,27 @@
 @endsection
 
 @section('content')
+{{-- Visual styles for this table. The legacy theme skips these rules. --}}
+@if (config('visual.theme', 'brand') === 'brand')
+<style>
+    .brand-ui table[data-ui-grid="reports-purchase-rate-analysis"] thead th {
+        background-color: #24537a !important;
+        border-bottom: 3px solid #43a887 !important;
+        color: #fff;
+        padding: 10px 12px;
+    }
+    .brand-ui table[data-ui-grid="reports-purchase-rate-analysis"] tbody tr:nth-child(even) {
+        background-color: #fff;
+    }
+    .brand-ui table[data-ui-grid="reports-purchase-rate-analysis"] tbody tr:nth-child(odd) {
+        background-color: #f0f7fa;
+    }
+    .brand-ui table[data-ui-grid="reports-purchase-rate-analysis"] tbody tr:hover {
+        background-color: #e0f2e6;
+    }
+</style>
+@endif
+
 <div class="card mb-0">
     <div class="card-header">
         <div class="row align-items-center">
@@ -125,7 +146,7 @@
             </div>
             </div>
             <div class="card-body p-0 m-height-max scrollbar">
-                <table class="table table-striped mb-0 table-sticky" style="width:100%" id="summaryTable">
+                <table class="table table-striped mb-0 table-sticky" style="width:100%" id="summaryTable" data-ui-grid="reports-purchase-rate-analysis">
                     <thead>
                         <tr>
                             <th>SL</th>

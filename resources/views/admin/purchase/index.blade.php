@@ -14,6 +14,27 @@
     </style>
 @endsection
 @section('content')
+{{-- Visual styles for this table. The legacy theme skips these rules. --}}
+@if (config('visual.theme', 'brand') === 'brand')
+<style>
+    .brand-ui table[data-ui-grid="purchase-index"] thead th {
+        background-color: #165c65 !important;
+        border-bottom: 3px solid #3b9c69 !important;
+        color: #fff;
+        padding: 10px 12px;
+    }
+    .brand-ui table[data-ui-grid="purchase-index"] tbody tr:nth-child(even) {
+        background-color: #fff;
+    }
+    .brand-ui table[data-ui-grid="purchase-index"] tbody tr:nth-child(odd) {
+        background-color: #f0f7fa;
+    }
+    .brand-ui table[data-ui-grid="purchase-index"] tbody tr:hover {
+        background-color: #e0f2e6;
+    }
+</style>
+@endif
+
 @can('purchase_create')
 <div class="row sticky-div">
     <div class="col-lg-12">
@@ -44,7 +65,7 @@
         {{ trans('cruds.purchase.title_singular') }} {{ trans('global.list') }}
     </div>
     <div class="card-body">
-        <table class=" table table-bordered table-striped table-hover ajaxTable datatable datatable-Purchase">
+        <table class=" table table-bordered table-striped table-hover ajaxTable datatable datatable-Purchase" data-ui-grid="purchase-index">
             <thead>
                 <tr>
                     <th>Purchase ID</th>

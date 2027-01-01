@@ -1,5 +1,26 @@
 @extends('layouts.admin')
 @section('content')
+{{-- Visual styles for this table. The legacy theme skips these rules. --}}
+@if (config('visual.theme', 'brand') === 'brand')
+<style>
+    .brand-ui table[data-ui-grid="permissions-index"] thead th {
+        background-color: #174779 !important;
+        border-bottom: 3px solid #48a742 !important;
+        color: #fff;
+        padding: 10px 12px;
+    }
+    .brand-ui table[data-ui-grid="permissions-index"] tbody tr:nth-child(even) {
+        background-color: #fff;
+    }
+    .brand-ui table[data-ui-grid="permissions-index"] tbody tr:nth-child(odd) {
+        background-color: #f0f7fa;
+    }
+    .brand-ui table[data-ui-grid="permissions-index"] tbody tr:hover {
+        background-color: #e0f2e6;
+    }
+</style>
+@endif
+
 @can('permission_create')
     <div style="margin-bottom: 10px;" class="row">
         <div class="col-lg-12">
@@ -16,7 +37,7 @@
 
     <div class="card-body">
         <div class="table-responsive">
-            <table class=" table table-bordered table-striped table-hover datatable datatable-Permission">
+            <table class=" table table-bordered table-striped table-hover datatable datatable-Permission" data-ui-grid="permissions-index">
                 <thead>
                     <tr>
                         <th width="10">

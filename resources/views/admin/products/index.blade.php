@@ -1,5 +1,26 @@
 @extends('layouts.admin')
 @section('content')
+{{-- Visual styles for this table. The legacy theme skips these rules. --}}
+@if (config('visual.theme', 'brand') === 'brand')
+<style>
+    .brand-ui table[data-ui-grid="products-index"] thead th {
+        background-color: #174779 !important;
+        border-bottom: 3px solid #48a742 !important;
+        color: #fff;
+        padding: 10px 12px;
+    }
+    .brand-ui table[data-ui-grid="products-index"] tbody tr:nth-child(even) {
+        background-color: #fff;
+    }
+    .brand-ui table[data-ui-grid="products-index"] tbody tr:nth-child(odd) {
+        background-color: #f0f7fa;
+    }
+    .brand-ui table[data-ui-grid="products-index"] tbody tr:hover {
+        background-color: #e0f2e6;
+    }
+</style>
+@endif
+
     <div class="card">
         <div class="card-header">
             <div class="row align-items-center">
@@ -25,7 +46,7 @@
         </div>
 
         <div class="card-body">
-            <table class="table table-bordered table-striped table-hover ajaxTable datatable datatable-Product">
+            <table class="table table-bordered table-striped table-hover ajaxTable datatable datatable-Product" data-ui-grid="products-index">
                 <thead>
                     <tr>
                         <th>SL</th>

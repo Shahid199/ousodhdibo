@@ -3,6 +3,27 @@
     <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
 @endsection
 @section('content')
+{{-- Visual styles for this table. The legacy theme skips these rules. --}}
+@if (config('visual.theme', 'brand') === 'brand')
+<style>
+    .brand-ui table[data-ui-grid="purchase-temp-index"] thead th {
+        background-color: #1b586d !important;
+        border-bottom: 3px solid #54a45d !important;
+        color: #fff;
+        padding: 10px 12px;
+    }
+    .brand-ui table[data-ui-grid="purchase-temp-index"] tbody tr:nth-child(even) {
+        background-color: #fff;
+    }
+    .brand-ui table[data-ui-grid="purchase-temp-index"] tbody tr:nth-child(odd) {
+        background-color: #f0f7fa;
+    }
+    .brand-ui table[data-ui-grid="purchase-temp-index"] tbody tr:hover {
+        background-color: #e0f2e6;
+    }
+</style>
+@endif
+
 @can('delivery_man_create')
 <div style="margin-bottom: 10px;" class="row">
         <div class="col-lg-12">
@@ -18,7 +39,7 @@
         {{ trans('cruds.purchase.title_singular') }} {{ trans('global.list') }}
     </div>
     <div class="card-body">
-        <table class=" table table-bordered table-striped table-hover ajaxTable datatable datatable-Purchase">
+        <table class=" table table-bordered table-striped table-hover ajaxTable datatable datatable-Purchase" data-ui-grid="purchase-temp-index">
             <thead>
                 <tr>
                     <th>Purchase ID</th>

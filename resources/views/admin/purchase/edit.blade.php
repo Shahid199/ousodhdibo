@@ -22,6 +22,25 @@
     min-width: 80px;
 }
 
+.productTable th,
+.productTable td {
+    text-align: center;
+    vertical-align: middle;
+}
+.productTable .purchase-toggle-cell {
+    white-space: nowrap;
+}
+.productTable .purchase-toggle-cell .form-control {
+    display: inline-block;
+    width: 80px;
+    text-align: center;
+    vertical-align: middle;
+}
+.productTable .purchase-toggle-cell .switch {
+    margin: 0 0 0 8px;
+    vertical-align: middle;
+}
+
 /* ===== Switch ===== */
 .switch {
     position: relative;
@@ -176,7 +195,7 @@ input:checked + .slider:before {
             <td><input type="number" class="free-quantity form-control" value="{{ $row->free_quantity }}"></td>
             <td><input type="number" class="total-quantity form-control" value="{{ $row->total_quantity }}" readonly></td>
             <td class="total_tp">{{ $row->total_tp }}</td>
-            <td style="display:flex;gap:5px;">
+            <td class="purchase-toggle-cell">
                 <input type="number" class="vatPer form-control" value="{{ $row->vat_per }}">
                 <!--<label class="switch mb-0">-->
                 <!--    <input type="checkbox" class="vatToggle">-->
@@ -187,7 +206,7 @@ input:checked + .slider:before {
             
             <td class="vat">{{ $row->vat_amount }}</td>
             
-            <td style="display:flex;gap:5px;">
+            <td class="purchase-toggle-cell">
                 <input type="number" class="rdiscPer form-control" value="{{ $row->rdisc_per }}">
             <!--    <label class="switch mb-0">-->
             <!--        <input type="checkbox" class="rdiscToggle">-->
@@ -198,7 +217,7 @@ input:checked + .slider:before {
             <td class="rdiscamount">{{ $row->rdisc_amount }}</td>
             <td class="net-value">{{ $row->net_value }}</td>
             
-            <td style="display:flex;gap:5px;">
+            <td class="purchase-toggle-cell">
                 <input type="number" class="sdiscPer form-control" value="{{ $row->sdisc_per }}">
             <!--    <label class="switch mb-0">-->
             <!--        <input type="checkbox" class="sdiscToggle">-->
@@ -265,6 +284,7 @@ input:checked + .slider:before {
 </div>
 @endsection
 @section('scripts')
+    @include('admin.purchase.partials.product_picker_display')
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.blockUI/2.70/jquery.blockUI.min.js"></script>
 <script>
 function BlockUI(message = 'Processing, please wait...') {
@@ -295,7 +315,8 @@ $(document).ready(function () {
         placeholder: 'Select product',
         allowClear: true,
         escapeMarkup: markup => markup,
-        templateResult: data => data.id ? $(`<div>${data.text}</div>`) : data.text,
+        templateSelection: data => data.id ? purchaseProductName(data) : data.text,
+        templateResult: data => data.id ? purchaseProductLabel(data) : data.text,
         ajax: {
             url: "{{ url('ajax/products') }}",
             type: 'POST',
@@ -314,13 +335,13 @@ $(document).ready(function () {
             <td>${len}</td>
             <td>
                 <input type="hidden" class="product_id" value="${e.params.data.id}">
-                ${e.params.data.text}<br><small>${e.params.data.id}</small>
+                ${purchaseProductLabel(e.params.data).prop('outerHTML')}
             </td>
             <td><input type="number" class="tp form-control" value="0"></td>
             <td><input type="number" class="quantity form-control" value="0"></td>
             <td><input type="number" class="free-quantity form-control" value="0"></td>
 
-            <td style="display:flex;gap:5px;">
+            <td class="purchase-toggle-cell">
                 <input type="number" class="vatPer form-control" value="17.40" readonly>
                 <label class="switch mb-0">
                     <input type="checkbox" class="vatToggle">
@@ -331,7 +352,7 @@ $(document).ready(function () {
             <td class="total_tp">0.00</td>
             <td class="vat">0.00</td>
 
-            <td style="display:flex;gap:5px;">
+            <td class="purchase-toggle-cell">
                 <input type="number" class="rdiscPer form-control" value="0" readonly>
                 <label class="switch mb-0">
                     <input type="checkbox" class="rdiscToggle">
@@ -342,7 +363,7 @@ $(document).ready(function () {
             <td class="rdiscamount">0.00</td>
             <td class="net-value">0.00</td>
 
-            <td style="display:flex;gap:5px;">
+            <td class="purchase-toggle-cell">
                 <input type="number" class="sdiscPer form-control" value="0" readonly>
                 <label class="switch mb-0">
                     <input type="checkbox" class="sdiscToggle">

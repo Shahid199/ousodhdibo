@@ -21,16 +21,15 @@ Route::get('/v2/version', function () {
         'message' => 'Need to be updated.',
         'update_type' => 'major', // or 'optional', 'critical', etc.
         'ios_version' => 1,      // integer version code for iOS
-        // 'android_version' => 3,  // integer version code for Android
-        // 'android_version' => 4,
-        'android_version' => 5,
+        // 'android_version' => 1,  // integer version code for Android
+        // 'android_version' => 1,
+        'android_version' => 1,
         'android_store' => 0,
-        // 'url' => "https://sashealth.ltd/sas_health_1_0_2(3).apk"
-        'url' => "https://sashealth.ltd/sashealth_1.0.4(5).apk"
+        'url' => "https://admin.oushodhdibo.com/od_1.0.1(1).apk"
     ]);
 });
 Route::get("/v2/mobile", function(){
-    return response()->json(["message"=>"01602969809"]);
+    return response()->json(["message"=>"01677732635"]);
 });
 Route::get('/v2/zones/{zone_id}/areas',[ApiController::class,'get_area']);
 Route::get('/v2/zones',[ApiController::class,'get_zone']);
@@ -81,5 +80,8 @@ Route::group(['prefix' => 'v2', 'as' => 'api.', 'namespace' => 'Api\\v2' , 'midd
     Route::get('/unread',[ApiController::class,'unread']);
     Route::post('/markasread', [ApiController::class, 'markasread']);
     Route::post('/register-fcm-token',[ApiController::class,'registerFcmToken']);
-
+    Route::get('/invoices', [ApiController::class, 'getInvoices']);
+        // GET /api/v2/invoices?from_date=2027-01-01&to_date=2027-01-31
+    Route::get('/invoice-details/{id}', [ApiController::class, 'invoiceDetaisl'])->whereNumber('id');
+    Route::get('/shop-leaderboard', [ApiController::class, 'shopLeaderboard']);
 });

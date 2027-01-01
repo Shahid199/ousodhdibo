@@ -1,5 +1,26 @@
 @extends('layouts.admin')
 @section('content')
+{{-- Visual styles for this table. The legacy theme skips these rules. --}}
+@if (config('visual.theme', 'brand') === 'brand')
+<style>
+    .brand-ui table[data-ui-grid="stockadjust-index"] thead th {
+        background-color: #205378 !important;
+        border-bottom: 3px solid #4b9d64 !important;
+        color: #fff;
+        padding: 10px 12px;
+    }
+    .brand-ui table[data-ui-grid="stockadjust-index"] tbody tr:nth-child(even) {
+        background-color: #fff;
+    }
+    .brand-ui table[data-ui-grid="stockadjust-index"] tbody tr:nth-child(odd) {
+        background-color: #f0f7fa;
+    }
+    .brand-ui table[data-ui-grid="stockadjust-index"] tbody tr:hover {
+        background-color: #e0f2e6;
+    }
+</style>
+@endif
+
     <div class="card">
         <div class="card-header">
             <div class="row">
@@ -13,7 +34,7 @@
         </div>
 
         <div class="card-body">
-            <table class=" table table-bordered table-striped table-hover ajaxTable datatable datatable-stock-adjust">
+            <table class=" table table-bordered table-striped table-hover ajaxTable datatable datatable-stock-adjust" data-ui-grid="stockadjust-index">
                 <thead>
                     <tr>
                         <td>Adjust Date</td>
