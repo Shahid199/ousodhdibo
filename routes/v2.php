@@ -82,6 +82,6 @@ Route::group(['prefix' => 'v2', 'as' => 'api.', 'namespace' => 'Api\\v2' , 'midd
     Route::post('/register-fcm-token',[ApiController::class,'registerFcmToken']);
     Route::get('/invoices', [ApiController::class, 'getInvoices']);
         // GET /api/v2/invoices?from_date=2027-01-01&to_date=2027-01-31
-    Route::get('/invoice-details/{id}', [ApiController::class, 'invoiceDetaisl'])->whereNumber('id');
+    Route::get('/invoice-details/{id}', [ApiController::class, 'invoiceDetails'])->whereNumber('id');
     Route::get('/shop-leaderboard', [ApiController::class, 'shopLeaderboard']);
 });
